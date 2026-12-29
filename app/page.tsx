@@ -320,6 +320,6 @@ export default function HomePage() {
         </div>
       </aside>
     </div></div>
-    <nav className="mobile-menu" aria-label="التنقل الرئيسي"><Link href="/" aria-label="الرئيسية"><Home size={22} /></Link><Link href="/videos" aria-label="الفيديوهات"><Video size={22} /></Link><Link href="/create" aria-label="إنشاء محتوى" className="mobile-create"><Plus size={25} /></Link><Link href="/messages" aria-label="الرسائل"><MessageCircle size={22} /></Link><Link href="/profile" aria-label="الملف الشخصي"><UserRound size={22} /></Link></nav>
+    <nav className="mobile-menu" aria-label="التنقل الرئيسي"><Link href="/" aria-label="الرئيسية"><Home size={22} /></Link><Link href="/videos" aria-label="الفيديوهات"><Video size={22} /></Link><Link href="/create/camera" aria-label="فتح الكاميرا وإنشاء محتوى" className="mobile-create"><Plus size={25} /></Link><Link href="/messages" aria-label="الرسائل"><MessageCircle size={22} /></Link><Link href="/profile" aria-label="الملف الشخصي"><UserRound size={22} /></Link></nav>
   </>;
 }
