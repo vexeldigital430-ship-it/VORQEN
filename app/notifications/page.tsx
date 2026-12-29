@@ -23,7 +23,31 @@ export default function NotificationsPage() {
     setRows(data || []);
     setLoading(false);
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    let channel: any = null;
+    let cancelled = false;
+
+    async function setupRealtime() {
+      await load();
+      const { data: auth } = await db.auth.getUser();
+      if (!auth.user || cancelled) return;
+      channel = db.channel("notifications:" + auth.user.id)
+        .on("postgres_changes", {
+          event: "INSERT", schema: "public", table: "notifications",
+          filter: "user_id=eq." + auth.user.id,
+        }, (payload) => {
+          const incoming = payload.new as any;
+          setRows((old) => [incoming, ...old.filter((item) => item.id !== incoming.id)].slice(0, 100));
+        })
+        .subscribe();
+    }
+
+    void setupRealtime();
+    return () => {
+      cancelled = true;
+      if (channel) void db.removeChannel(channel);
+    };
+  }, [db]);
 
   async function markRead(id: string) {
     const { error: e } = await db.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id).eq("user_id", userId);
