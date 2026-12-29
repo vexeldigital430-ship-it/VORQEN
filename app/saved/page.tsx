@@ -15,7 +15,7 @@ export default function SavedPage() {
     const { data: auth } = await db.auth.getUser();
     if (!auth.user) { window.location.href = "/login?next=/saved"; return; }
     const { data, error: e } = await db.from("saved_posts")
-      .select("post_id,created_at,posts(id,body,created_at,author_id,profiles(display_name,username))")
+      .select("post_id,created_at,posts!saved_posts_post_id_fkey(id,body,created_at,author_id,profiles!posts_author_id_fkey(display_name,username))")
       .eq("user_id", auth.user.id).order("created_at", { ascending: false });
     if (e) setError(e.message);
     setRows(data || []);
