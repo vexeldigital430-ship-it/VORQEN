@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Heart, MessageCircle, Bookmark, Share2, Plus, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, Heart, MessageCircle, Bookmark, Share2, Plus, Volume2, VolumeX, Repeat2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Media = { url?: string; path?: string; mimeType?: string; name?: string };
@@ -20,6 +20,7 @@ export default function VideosPage() {
   const [user, setUser] = useState<any>(null);
   const [liked, setLiked] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
+  const [reposted, setReposted] = useState<string[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
   const [muted, setMuted] = useState(true);
   const [active, setActive] = useState(0);
@@ -48,6 +49,8 @@ export default function VideosPage() {
       ]);
       setLiked((r.data || []).map(x => x.post_id));
       setSaved((s.data || []).map(x => x.post_id));
+      const { data: repostRows } = await db.from("reposts").select("post_id").eq("user_id",auth.user.id);
+      setReposted((repostRows || []).map(x => x.post_id));
       setFollowing((f.data || []).map(x => x.following_id));
     }
   }, [db]);
@@ -80,6 +83,19 @@ export default function VideosPage() {
       : await db.from("saved_posts").insert({ post_id: post.id, user_id: user.id });
     if (result.error) setError(result.error.message);
     else setSaved(old => exists ? old.filter(id => id !== post.id) : [...old, post.id]);
+    setBusy("");
+  }
+
+  async function toggleRepost(post: VideoPost) {
+    if (!user) { window.location.href = "/login?next=/videos"; return; }
+    if (user.id === post.author_id || busy) return;
+    setBusy(post.id);
+    const exists = reposted.includes(post.id);
+    const result = exists
+      ? await db.from("reposts").delete().eq("post_id",post.id).eq("user_id",user.id)
+      : await db.from("reposts").insert({post_id:post.id,user_id:user.id});
+    if (result.error) setError("تعذر تحديث إعادة النشر: "+result.error.message);
+    else setReposted(old=>exists?old.filter(id=>id!==post.id):[...old,post.id]);
     setBusy("");
   }
 
@@ -197,6 +213,7 @@ export default function VideosPage() {
             <button aria-label="إعجاب" onClick={() => void toggleLike(post)} style={actionStyle}><Heart fill={liked.includes(post.id) ? "white" : "none"}/><small>{post.reactions?.[0]?.count || 0}</small></button>
             <button aria-label="التعليقات" onClick={() => void openComments(post)} style={actionStyle}><MessageCircle/><small>{post.comments?.[0]?.count || 0}</small></button>
             <button aria-label="حفظ الفيديو" onClick={() => void toggleSave(post)} style={actionStyle}><Bookmark fill={saved.includes(post.id) ? "white" : "none"}/><small>{saved.includes(post.id) ? "محفوظ" : "حفظ"}</small></button>
+            <button aria-label="إعادة نشر الفيديو" onClick={() => void toggleRepost(post)} style={actionStyle}><Repeat2/><small>{reposted.includes(post.id) ? "تمت" : "إعادة نشر"}</small></button>
             <button aria-label="مشاركة" onClick={() => void navigator.clipboard?.writeText(window.location.origin + "/videos?video=" + post.id)} style={actionStyle}><Share2/><small>مشاركة</small></button>
             <button aria-label="الصوت" onClick={() => setMuted(v => !v)} style={actionStyle}>{muted ? <VolumeX/> : <Volume2/>}<small>{muted ? "صامت" : "الصوت"}</small></button>
           </aside>
