@@ -15,6 +15,8 @@ type Profile = {
   website: string | null;
   account_type: string;
   is_verified: boolean;
+  avatar_url: string | null;
+  cover_url: string | null;
 };
 
 const accountTypes = [
@@ -31,6 +33,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [form, setForm] = useState({ display_name: "", username: "", bio: "", city: "", field: "", website: "", account_type: "personal" });
   const [posts, setPosts] = useState<any[]>([]);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -42,7 +46,7 @@ export default function ProfilePage() {
       if (!auth.user) { window.location.href = "/login?next=/profile"; return; }
       setUser(auth.user);
       const [{ data: p, error: profileError }, { data: ownPosts }] = await Promise.all([
-        db.from("profiles").select("id,display_name,username,bio,city,field,website,account_type,is_verified").eq("id", auth.user.id).maybeSingle(),
+        db.from("profiles").select("id,display_name,username,bio,city,field,website,account_type,is_verified,avatar_url,cover_url").eq("id", auth.user.id).maybeSingle(),
         db.from("posts").select("id,body,created_at").eq("author_id", auth.user.id).order("created_at", { ascending: false }).limit(20),
       ]);
       if (profileError) setError(profileError.message);
@@ -72,29 +76,54 @@ export default function ProfilePage() {
     e.preventDefault();
     if (!user || saving) return;
     setSaving(true); setError(""); setMessage("");
-    const username = form.username.trim().replace(/^@/, "").toLowerCase();
-    if (username && !/^[a-z0-9_\.]{3,30}$/.test(username)) {
-      setError("اسم المستخدم يجب أن يكون من 3 إلى 30 حرفًا إنجليزيًا أو رقمًا أو _ أو نقطة.");
-      setSaving(false); return;
+    try {
+      const username = form.username.trim().replace(/^@/, "").toLowerCase();
+      if (username && !/^[a-z0-9_\.]{3,30}$/.test(username)) {
+        throw new Error("اسم المستخدم يجب أن يكون من 3 إلى 30 حرفًا إنجليزيًا أو رقمًا أو _ أو نقطة.");
+      }
+      if (username) {
+        const { data: duplicate, error: checkError } = await db.from("profiles").select("id").eq("username", username).neq("id", user.id).maybeSingle();
+        if (checkError) throw new Error(checkError.message);
+        if (duplicate) throw new Error("اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.");
+      }
+
+      const mediaUpdates: { avatar_url?: string; cover_url?: string } = {};
+      const uploadImage = async (file: File, label: string) => {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          throw new Error("الصورة يجب أن تكون JPG أو PNG أو WEBP.");
+        }
+        if (file.size > 10 * 1024 * 1024) throw new Error("الحد الأقصى لحجم الصورة 10 ميجابايت.");
+        const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = user.id + "/" + label + "-" + crypto.randomUUID() + "." + extension;
+        const { error: uploadError } = await db.storage.from("profile-media").upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw new Error("تعذر رفع الصورة: " + uploadError.message);
+        return db.storage.from("profile-media").getPublicUrl(path).data.publicUrl;
+      };
+
+      if (avatarFile) mediaUpdates.avatar_url = await uploadImage(avatarFile, "avatar");
+      if (coverFile) mediaUpdates.cover_url = await uploadImage(coverFile, "cover");
+
+      const { data, error: updateError } = await db.from("profiles").update({
+        display_name: form.display_name.trim(),
+        username: username || null,
+        bio: form.bio.trim() || null,
+        city: form.city.trim() || null,
+        field: form.field.trim() || null,
+        website: form.website.trim() || null,
+        account_type: form.account_type,
+        ...mediaUpdates,
+        updated_at: new Date().toISOString(),
+      }).eq("id", user.id).select("id,display_name,username,bio,city,field,website,account_type,is_verified,avatar_url,cover_url").single();
+      if (updateError) throw new Error("تعذر حفظ الملف الشخصي: " + updateError.message);
+      setProfile(data as Profile);
+      setAvatarFile(null);
+      setCoverFile(null);
+      setMessage("تم حفظ بيانات الملف الشخصي.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "حدث خطأ أثناء حفظ الملف الشخصي.");
+    } finally {
+      setSaving(false);
     }
-    if (username) {
-      const { data: duplicate, error: checkError } = await db.from("profiles").select("id").eq("username", username).neq("id", user.id).maybeSingle();
-      if (checkError) { setError(checkError.message); setSaving(false); return; }
-      if (duplicate) { setError("اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر."); setSaving(false); return; }
-    }
-    const { data, error: updateError } = await db.from("profiles").update({
-      display_name: form.display_name.trim(),
-      username: username || null,
-      bio: form.bio.trim() || null,
-      city: form.city.trim() || null,
-      field: form.field.trim() || null,
-      website: form.website.trim() || null,
-      account_type: form.account_type,
-      updated_at: new Date().toISOString(),
-    }).eq("id", user.id).select("id,display_name,username,bio,city,field,website,account_type,is_verified").single();
-    if (updateError) setError("تعذر حفظ الملف الشخصي: " + updateError.message);
-    else { setProfile(data as Profile); setMessage("تم حفظ بيانات الملف الشخصي."); }
-    setSaving(false);
   }
 
   if (loading) return <main className="auth-wrap">جارٍ تحميل ملفك الشخصي...</main>;
@@ -105,9 +134,16 @@ export default function ProfilePage() {
       <Link href="/" className="brand">VORQEN<span>.</span></Link>
       <Link href="/" className="navitem"><ArrowRight size={17} /> العودة للمنصة</Link>
     </header>
-    <section className="card" style={{ marginBottom: 18 }}>
+    <section className="card" style={{
+      marginBottom: 18,
+      backgroundImage: profile?.cover_url ? "linear-gradient(90deg,rgba(8,8,8,.88),rgba(8,8,8,.5)),url(" + profile.cover_url + ")" : undefined,
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+    }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-        <div className="avatar" style={{ width: 66, height: 66, fontSize: 25 }}>{form.display_name?.[0] || "V"}</div>
+        <div className="avatar" style={{ width: 66, height: 66, fontSize: 25, overflow: "hidden", border: "2px solid #777" }}>
+          {profile?.avatar_url ? <img src={profile.avatar_url} alt="الصورة الشخصية" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (form.display_name?.[0] || "V")}
+        </div>
         <div style={{ flex: 1 }}>
           <h1 style={{ margin: 0 }}>{profile?.display_name || "ملفي الشخصي"}</h1>
           <p className="muted" style={{ margin: "4px 0" }}>{profile?.username ? "@" + profile.username : "أضف اسم مستخدم ليسهل العثور عليك"}</p>
@@ -118,6 +154,10 @@ export default function ProfilePage() {
 
     <form className="card" onSubmit={save}>
       <h2 style={{ marginTop: 0 }}>تعديل بيانات الملف الشخصي</h2>
+      <label>الصورة الشخصية (JPG / PNG / WEBP — حتى 10 ميجابايت)</label>
+      <input className="field" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setAvatarFile(e.target.files?.[0] || null)} />
+      <label>صورة الغلاف (اختياري)</label>
+      <input className="field" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setCoverFile(e.target.files?.[0] || null)} />
       <label>الاسم الظاهر</label>
       <input className="field" required maxLength={80} value={form.display_name} onChange={(e) => change("display_name", e.target.value)} />
       <label>اسم المستخدم</label>
