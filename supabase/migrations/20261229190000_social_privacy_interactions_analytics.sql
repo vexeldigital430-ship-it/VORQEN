@@ -208,7 +208,8 @@ grant update (status,updated_at) on public.follow_requests to authenticated;
 grant select, insert, delete on public.story_reactions to authenticated;
 grant select on public.story_reactions to anon;
 grant select, insert, delete on public.story_replies to authenticated;
-grant select, insert, update on public.post_views to authenticated;
+grant select, insert on public.post_views to authenticated;
+revoke update on public.post_views from authenticated;
 grant update (watched_seconds,completed) on public.post_views to authenticated;
 grant update (is_private) on public.profiles to authenticated;
 
