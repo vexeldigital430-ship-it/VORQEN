@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, MapPin, Briefcase, Globe, BadgeCheck, UserPlus, UserCheck } from "lucide-react";
+import { ArrowRight, MapPin, Briefcase, Globe, BadgeCheck, UserPlus, UserCheck, Ban, VolumeX } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function PublicProfilePage() {
@@ -16,6 +16,9 @@ export default function PublicProfilePage() {
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
   const [isFollowing, setIsFollowing] = useState(false);
+  const [requestPending, setRequestPending] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -25,25 +28,37 @@ export default function PublicProfilePage() {
       const { data: auth } = await db.auth.getUser();
       setUser(auth.user);
       const { data: p, error: profileError } = await db.from("profiles")
-        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at,avatar_url,cover_url")
+        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at,avatar_url,cover_url,is_private")
         .eq("username", username).maybeSingle();
       if (profileError || !p) {
         setError(profileError?.message || "هذا الملف الشخصي غير موجود.");
         setLoading(false); return;
       }
       setProfile(p);
-      const [postRows, followerRows, followingRows, followRow] = await Promise.all([
+      const [postRows, followerRows, followingRows, followRow, requestRow, blockRow, muteRow] = await Promise.all([
         db.from("posts").select("id,body,created_at").eq("author_id", p.id).order("created_at", { ascending: false }).limit(50),
         db.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", p.id),
         db.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", p.id),
         auth.user && auth.user.id !== p.id
           ? db.from("follows").select("follower_id").eq("follower_id", auth.user.id).eq("following_id", p.id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
+        auth.user && auth.user.id !== p.id
+          ? db.from("follow_requests").select("status").eq("requester_id", auth.user.id).eq("target_id", p.id).eq("status","pending").maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        auth.user && auth.user.id !== p.id
+          ? db.from("user_blocks").select("blocked_id").eq("blocker_id", auth.user.id).eq("blocked_id", p.id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        auth.user && auth.user.id !== p.id
+          ? db.from("user_mutes").select("muted_id").eq("muter_id", auth.user.id).eq("muted_id", p.id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
       ]);
       setPosts(postRows.data || []);
       setFollowers(followerRows.count || 0);
       setFollowing(followingRows.count || 0);
       setIsFollowing(!!followRow.data);
+      setRequestPending(!!requestRow.data);
+      setIsBlocked(!!blockRow.data);
+      setIsMuted(!!muteRow.data);
       setLoading(false);
     }
     void load();
@@ -53,11 +68,41 @@ export default function PublicProfilePage() {
     if (!user) { window.location.href = "/login?next=/u/" + encodeURIComponent(username); return; }
     if (!profile || busy || user.id === profile.id) return;
     setBusy(true); setError("");
-    const result = isFollowing
-      ? await db.from("follows").delete().eq("follower_id", user.id).eq("following_id", profile.id)
-      : await db.from("follows").insert({ follower_id: user.id, following_id: profile.id });
+    let result: {error:any};
+    if (isFollowing) {
+      result = await db.from("follows").delete().eq("follower_id", user.id).eq("following_id", profile.id);
+      if (!result.error) { setIsFollowing(false); setFollowers(n=>Math.max(0,n-1)); }
+    } else if (profile.is_private && !requestPending) {
+      result = await db.from("follow_requests").insert({requester_id:user.id,target_id:profile.id,status:"pending"});
+      if (!result.error) setRequestPending(true);
+    } else if (profile.is_private && requestPending) {
+      result = await db.from("follow_requests").delete().eq("requester_id",user.id).eq("target_id",profile.id);
+      if (!result.error) setRequestPending(false);
+    } else {
+      result = await db.from("follows").insert({ follower_id: user.id, following_id: profile.id });
+      if (!result.error) { setIsFollowing(true); setFollowers(n=>n+1); }
+    }
     if (result.error) setError(result.error.message);
-    else { setIsFollowing(!isFollowing); setFollowers((n) => Math.max(0, n + (isFollowing ? -1 : 1))); }
+    setBusy(false);
+  }
+
+  async function toggleBlock(){
+    if(!user||!profile||busy)return;
+    setBusy(true);setError("");
+    const result=isBlocked
+      ? await db.from("user_blocks").delete().eq("blocker_id",user.id).eq("blocked_id",profile.id)
+      : await db.from("user_blocks").insert({blocker_id:user.id,blocked_id:profile.id});
+    if(result.error)setError(result.error.message);else setIsBlocked(!isBlocked);
+    setBusy(false);
+  }
+
+  async function toggleMute(){
+    if(!user||!profile||busy)return;
+    setBusy(true);setError("");
+    const result=isMuted
+      ? await db.from("user_mutes").delete().eq("muter_id",user.id).eq("muted_id",profile.id)
+      : await db.from("user_mutes").insert({muter_id:user.id,muted_id:profile.id});
+    if(result.error)setError(result.error.message);else setIsMuted(!isMuted);
     setBusy(false);
   }
 
@@ -79,8 +124,9 @@ export default function PublicProfilePage() {
           <h1 style={{ margin: 0 }}>{profile.display_name}{profile.is_verified && <BadgeCheck size={18} style={{ marginRight: 6, verticalAlign: "middle" }} />}</h1>
           <div className="muted">@{profile.username} · {profile.account_type}</div>
         </div>
-        {user?.id !== profile.id && <button className="btn" disabled={busy} onClick={() => void toggleFollow()}>{isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />} {isFollowing ? "تتابعه" : "متابعة"}</button>}
+        {user?.id !== profile.id && <button className="btn" disabled={busy} onClick={() => void toggleFollow()}>{isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />} {isFollowing ? "تتابعه" : profile.is_private ? requestPending ? "إلغاء طلب المتابعة" : "طلب متابعة" : "متابعة"}</button>}
       </div>
+      {user?.id !== profile.id && <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:14}}><button className="btn secondary" disabled={busy} onClick={()=>void toggleMute()}><VolumeX size={15}/> {isMuted?"إلغاء الكتم":"كتم الحساب"}</button><button className="btn secondary" disabled={busy} onClick={()=>void toggleBlock()}><Ban size={15}/> {isBlocked?"إلغاء الحظر":"حظر الحساب"}</button></div>}
       {profile.bio && <p style={{ lineHeight: 1.9, marginTop: 18 }}>{profile.bio}</p>}
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 12 }}>
         {profile.city && <span className="muted"><MapPin size={14} style={{ verticalAlign: "middle" }} /> {profile.city}</span>}
