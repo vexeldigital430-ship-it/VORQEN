@@ -16,6 +16,10 @@ export default function LoginPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === "signup" && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z\\d]).{8,}$/.test(password)) {
+      setError("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، وحرف كبير وصغير ورقم ورمز.");
+      return;
+    }
     setBusy(true);
     setError("");
     const db = createClient();
@@ -46,7 +50,7 @@ export default function LoginPage() {
         <label>البريد الإلكتروني</label>
         <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
         <label>كلمة المرور</label>
-        <input className="field" type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={mode === "login" ? "current-password" : "new-password"} />
+        <input className="field" type="password" minLength={8} pattern={mode === "signup" ? "(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}" : undefined} title="8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={mode === "login" ? "current-password" : "new-password"} />
         {mode === "login" && <p style={{ textAlign: "left", marginTop: -8 }}><Link className="muted" href="/forgot-password">نسيت كلمة المرور؟</Link></p>}
         {error && <p role="alert" style={{ color: "#ddd", fontSize: 13 }}>{error}</p>}
         <button className="btn" style={{ width: "100%", marginTop: 8 }} disabled={busy}>
