@@ -4,18 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Users, FileText, Flag, Briefcase, ShieldCheck, Settings, Store, Rocket,
+  Users, FileText, Flag, Briefcase, ShieldCheck, Settings, Store, Rocket, Video,
   LayoutDashboard, LogOut, RefreshCw, Trash2, Check, X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Tab = "overview" | "members" | "posts" | "reports" | "jobs" | "services" | "projects";
+type Tab = "overview" | "members" | "posts" | "videos" | "reports" | "jobs" | "services" | "projects";
 type Row = Record<string, any>;
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: "overview", label: "نظرة عامة", icon: LayoutDashboard },
   { id: "members", label: "الأعضاء", icon: Users },
   { id: "posts", label: "المنشورات", icon: FileText },
+  { id: "videos", label: "الفيديوهات", icon: Video },
   { id: "reports", label: "البلاغات", icon: Flag },
   { id: "jobs", label: "الفرص", icon: Briefcase },
   { id: "services", label: "الخدمات", icon: Store },
@@ -29,9 +30,10 @@ export default function Admin() {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [counts, setCounts] = useState({ users: 0, posts: 0, reports: 0, jobs: 0, services: 0, projects: 0 });
+  const [counts, setCounts] = useState({ users: 0, posts: 0, videos: 0, reports: 0, jobs: 0, services: 0, projects: 0 });
   const [members, setMembers] = useState<Row[]>([]);
   const [posts, setPosts] = useState<Row[]>([]);
+  const [videos, setVideos] = useState<Row[]>([]);
   const [reports, setReports] = useState<Row[]>([]);
   const [jobs, setJobs] = useState<Row[]>([]);
   const [services, setServices] = useState<Row[]>([]);
@@ -54,26 +56,29 @@ export default function Admin() {
       return;
     }
 
-    const [u, p, r, j, s, pr, memberRows, postRows, reportRows, jobRows, serviceRows, projectRows] = await Promise.all([
+    const [u, p, v, r, j, s, pr, memberRows, postRows, videoRows, reportRows, jobRows, serviceRows, projectRows] = await Promise.all([
       db.from("profiles").select("*", { count: "exact", head: true }),
       db.from("posts").select("*", { count: "exact", head: true }),
+      db.from("posts").select("*", { count: "exact", head: true }).eq("post_type", "video"),
       db.from("reports").select("*", { count: "exact", head: true }),
       db.from("jobs").select("*", { count: "exact", head: true }),
       db.from("services").select("*", { count: "exact", head: true }),
       db.from("projects").select("*", { count: "exact", head: true }),
       db.from("profiles").select("id,display_name,username,account_type,is_verified,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("posts").select("id,author_id,body,created_at,visibility").order("created_at", { ascending: false }).limit(100),
+      db.from("posts").select("id,author_id,body,media,created_at").eq("post_type", "video").order("created_at", { ascending: false }).limit(100),
       db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("jobs").select("id,owner_id,title,organization,status,location,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("services").select("id,owner_id,title,category,status,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("projects").select("id,owner_id,title,project_type,status,created_at").order("created_at", { ascending: false }).limit(100),
     ]);
 
-    const firstError = [u, p, r, j, s, pr, memberRows, postRows, reportRows, jobRows, serviceRows, projectRows].find((x) => x.error)?.error;
+    const firstError = [u, p, v, r, j, s, pr, memberRows, postRows, videoRows, reportRows, jobRows, serviceRows, projectRows].find((x) => x.error)?.error;
     if (firstError) setError(firstError.message);
-    setCounts({ users: u.count || 0, posts: p.count || 0, reports: r.count || 0, jobs: j.count || 0, services: s.count || 0, projects: pr.count || 0 });
+    setCounts({ users: u.count || 0, posts: p.count || 0, videos: v.count || 0, reports: r.count || 0, jobs: j.count || 0, services: s.count || 0, projects: pr.count || 0 });
     setMembers(memberRows.data || []);
     setPosts(postRows.data || []);
+    setVideos(videoRows.data || []);
     setReports(reportRows.data || []);
     setJobs(jobRows.data || []);
     setServices(serviceRows.data || []);
@@ -134,7 +139,7 @@ export default function Admin() {
   </div></div>;
 
   const statCards = [
-    [Users, "الأعضاء", counts.users], [FileText, "المنشورات", counts.posts],
+    [Users, "الأعضاء", counts.users], [FileText, "المنشورات", counts.posts], [Video, "الفيديوهات", counts.videos],
     [Flag, "البلاغات", counts.reports], [Briefcase, "الفرص", counts.jobs], [Store, "الخدمات", counts.services], [Rocket, "المشاريع", counts.projects],
   ] as const;
 
@@ -169,6 +174,13 @@ export default function Admin() {
         {tab === "posts" && <section className="card"><h2>المنشورات ({counts.posts})</h2>
           {posts.map((p) => <div className="trend" key={p.id}><div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><strong>{p.body || "منشور وسائط"}</strong><button className="btn secondary" disabled={busy === p.id} onClick={() => void deletePost(p.id)}><Trash2 size={15} /> حذف</button></div><div className="muted">{new Date(p.created_at).toLocaleString("ar-EG")} · {p.visibility}</div></div>)}
           {!posts.length && <p className="muted">لا توجد منشورات.</p>}
+        </section>}
+        {tab === "videos" && <section className="card"><h2>مراجعة الفيديوهات ({counts.videos})</h2>
+          {videos.map((v) => <div className="trend" key={v.id} style={{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap"}}>
+            <div style={{width:110,height:150,background:"#080808",borderRadius:10,overflow:"hidden",display:"grid",placeItems:"center"}}>{Array.isArray(v.media)&&v.media[0]?.url?<video src={v.media[0].url} controls playsInline preload="metadata" style={{width:"100%",height:"100%",objectFit:"contain"}}/>:<span className="muted">بدون معاينة</span>}</div>
+            <div style={{flex:1,minWidth:180}}><strong>{v.body||"فيديو بدون وصف"}</strong><div className="muted">{new Date(v.created_at).toLocaleString("ar-EG")} · {v.author_id}</div><button className="btn secondary" style={{marginTop:10}} disabled={busy===v.id} onClick={()=>void deletePost(v.id)}><Trash2 size={15}/> حذف الفيديو</button></div>
+          </div>)}
+          {!videos.length&&<p className="muted">لا توجد فيديوهات للمراجعة.</p>}
         </section>}
         {tab === "reports" && <section className="card"><h2>البلاغات ({counts.reports})</h2>
           {reports.map((r) => <div className="trend" key={r.id}><strong>{r.reason}</strong><div className="muted">{r.target_type} · {r.details || "بدون تفاصيل"} · {new Date(r.created_at).toLocaleString("ar-EG")}</div><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><button className="btn secondary" disabled={busy === r.id} onClick={() => void updateReport(r.id, "reviewing")}>قيد المراجعة</button><button className="btn secondary" disabled={busy === r.id} onClick={() => void updateReport(r.id, "resolved")}><Check size={15} /> تم الحل</button><button className="btn secondary" disabled={busy === r.id} onClick={() => void updateReport(r.id, "dismissed")}><X size={15} /> رفض البلاغ</button><span className="pill">{r.status}</span></div></div>)}
