@@ -252,7 +252,7 @@ export default function HomePage() {
             <textarea aria-label="اكتب منشورك" placeholder={user ? "بماذا تفكر؟ شارك المجتمع..." : "سجّل الدخول وشارك أفكارك..."}
               value={text} onChange={(e) => setText(e.target.value)} rows={2}
               style={{ flex: 1, resize: "vertical", minWidth: 0, background: "#1a1a1a", border: "1px solid #303030", borderRadius: 16, padding: 13, color: "white", outline: "none" }} />
-            <button className="btn" onClick={publish} disabled={publishing || !text.trim()}>{publishing ? "جارٍ النشر..." : "نشر"}</button>
+            <button className="btn" onClick={publish} disabled={publishing || (!text.trim() && !selectedFiles.length)}>{publishing ? "جارٍ النشر..." : "نشر"}</button>
           </div>
           <div style={{ display: "flex", gap: 12, marginTop: 14, color: "#aaa", fontSize: 13, flexWrap: "wrap", alignItems: "center" }}>
             <label className="btn secondary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
