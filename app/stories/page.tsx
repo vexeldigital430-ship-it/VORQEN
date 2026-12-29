@@ -103,7 +103,7 @@ export default function StoriesPage() {
   }
 
   return <main dir="rtl" style={{ minHeight: "100dvh", background: "#050505", color: "#fff", display: "grid", placeItems: "center", padding: 12 }}>
-    <Link href="/" aria-label="العودة للرئيسية" style={{ position: "fixed", zIndex: 10, top: 18, right: 18, color: "white" }}><ArrowRight/></Link>
+    <div style={{position:"fixed",zIndex:10,top:18,right:18,left:18,display:"flex",justifyContent:"space-between",alignItems:"center"}}><Link href="/" aria-label="العودة للرئيسية" style={{color:"white"}}><ArrowRight/></Link><Link href="/stories/replies" style={{color:"white",textDecoration:"none",background:"#171717",border:"1px solid #444",borderRadius:20,padding:"7px 12px",fontSize:13}}>ردود القصص</Link></div>
     {loading ? <p style={{ color: "#aaa" }}>جارٍ تحميل القصص...</p> : !current ? <div style={{ textAlign: "center", padding: 24 }}>
       <div style={{ fontSize: 42 }}>◉</div><h2>لا توجد قصص نشطة</h2><p style={{ color: "#999" }}>شارك لحظتك الأولى مع مجتمع VORQEN.</p><Link href="/create/story" style={{ display: "inline-flex", gap: 8, alignItems: "center", background: "#eee", color: "#111", padding: "12px 16px", borderRadius: 12, textDecoration: "none" }}><Plus size={17}/> إنشاء قصة</Link>
     </div> : <section style={{ position: "relative", width: "min(100%, 440px)", height: "min(92dvh, 820px)", background: "#111", borderRadius: 22, overflow: "hidden", boxShadow: "0 20px 70px #000" }}>
