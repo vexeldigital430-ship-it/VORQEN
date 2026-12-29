@@ -250,40 +250,11 @@ export default function HomePage() {
       <aside className="side">
         {links.map(([label, Icon, href], i) => <Link key={label} href={href} className={"navitem " + (!i ? "active" : "")}><Icon size={19} />{label}</Link>)}
         <div className="section-label">مساحة العمل</div>
-        <Link href="/create" className="navitem"><Plus size={19} />إنشاء محتوى</Link>
         <Link href="/profile" className="navitem"><UserRound size={19} />ملفي الشخصي</Link>
         <Link href="/admin" className="navitem"><Settings size={19} />لوحة الإدارة</Link>
       </aside>
 
       <main className="feed">
-        <section className="card"><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><Link href="/stories" className="stories" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none", color: "inherit", flex: 1 }}><div><strong>قصص المجتمع</strong><div className="muted" style={{ marginTop: 5 }}>شاهد القصص وشارك لحظاتك</div></div></Link><Link href="/create/story" className="btn secondary"><Plus size={16} /> أضف قصة</Link><Link href="/create/video" className="btn secondary"><Video size={16} /> أنشئ فيديو</Link></div></section>
-
-        <section className="card">
-          <div className="composer">
-            <div className="avatar">{profile?.display_name?.[0] || "V"}</div>
-            <textarea aria-label="اكتب منشورك" placeholder={user ? "بماذا تفكر؟ شارك المجتمع..." : "سجّل الدخول وشارك أفكارك..."}
-              value={text} onChange={(e) => setText(e.target.value)} rows={2}
-              style={{ flex: 1, resize: "vertical", minWidth: 0, background: "#1a1a1a", border: "1px solid #303030", borderRadius: 16, padding: 13, color: "white", outline: "none" }} />
-            <button className="btn" onClick={publish} disabled={publishing || (!text.trim() && !selectedFiles.length)}>{publishing ? "جارٍ النشر..." : "نشر"}</button>
-          </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 14, color: "#aaa", fontSize: 13, flexWrap: "wrap", alignItems: "center" }}>
-            <label className="btn secondary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-              <Plus size={15} /> إضافة صور أو فيديو
-              <input aria-label="اختيار صور أو فيديو" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" multiple
-                onChange={(e) => setSelectedFiles(Array.from(e.target.files || []).slice(0, 5))}
-                style={{ display: "none" }} />
-            </label>
-            <span className="muted">حتى 5 ملفات، 50 ميجابايت للملف</span>
-            <span><Briefcase size={15} style={{ verticalAlign: "middle" }} /> فرصة</span>
-          </div>
-          {!!previews.length && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 10, marginTop: 14 }}>
-            {previews.map((item, i) => <div key={item.url} style={{ position: "relative", minWidth: 0 }}>
-              {item.type.startsWith("video/") ? <video src={item.url} controls style={{ width: "100%", maxHeight: 150, borderRadius: 12, background: "#000" }} /> : <img src={item.url} alt={item.name} style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 12 }} />}
-              <button type="button" className="btn secondary" onClick={() => setSelectedFiles((old) => old.filter((_, index) => index !== i))} style={{ marginTop: 5, width: "100%" }}>إزالة</button>
-            </div>)}
-          </div>}
-        </section>
-
         <div className="card" style={{ display: "flex", gap: 8 }}>
           <button className={"btn " + (feedMode === "all" ? "" : "secondary")} onClick={() => setFeedMode("all")}>لك</button>
           <button className={"btn " + (feedMode === "following" ? "" : "secondary")} onClick={() => setFeedMode("following")}>المتابَعون</button>
@@ -349,6 +320,6 @@ export default function HomePage() {
         </div>
       </aside>
     </div></div>
-    <nav className="mobile-menu">{[Home, Compass, Plus, MessageCircle, Users].map((Icon, i) => <Link href={i === 0 ? "/" : i === 2 ? "/create" : "#"} key={i}><Icon /></Link>)}</nav>
+    <nav className="mobile-menu" aria-label="التنقل الرئيسي"><Link href="/" aria-label="الرئيسية"><Home size={22} /></Link><Link href="/videos" aria-label="الفيديوهات"><Video size={22} /></Link><Link href="/create" aria-label="إنشاء محتوى" className="mobile-create"><Plus size={25} /></Link><Link href="/messages" aria-label="الرسائل"><MessageCircle size={22} /></Link><Link href="/profile" aria-label="الملف الشخصي"><UserRound size={22} /></Link></nav>
   </>;
 }
