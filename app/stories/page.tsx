@@ -94,8 +94,8 @@ export default function StoriesPage() {
       {current.caption && <div style={{ position: "absolute", zIndex: 4, bottom: 26, right: 18, left: 18, textAlign: "center", textShadow: "0 1px 8px #000", pointerEvents: "none", lineHeight: 1.7 }}>{current.caption}</div>}
       {showViews && <div style={{ position: "absolute", zIndex: 8, bottom: 0, right: 0, left: 0, padding: 18, background: "#111f", borderTop: "1px solid #444" }}>المشاهدات: {current.story_views?.[0]?.count ?? 0}</div>}
       <button onClick={() => window.location.href="/"} aria-label="إغلاق القصص" style={{ position: "absolute", zIndex: 7, bottom: 12, left: 12, ...iconButton }}><X size={18}/></button>
-      <button onClick={previous} disabled={index===0} aria-label="السابق" style={{ position: "absolute", zIndex: 7, top: "50%", right: 8, ...iconButton, opacity: index===0?.35:1 }}><ChevronRight/></button>
-      <button onClick={next} disabled={index===stories.length-1} aria-label="التالي" style={{ position: "absolute", zIndex: 7, top: "50%", left: 8, ...iconButton, opacity: index===stories.length-1?.35:1 }}><ChevronLeft/></button>
+      <button onClick={previous} disabled={index===0} aria-label="السابق" style={{ position: "absolute", zIndex: 7, top: "50%", right: 8, ...iconButton, opacity: index === 0 ? 0.35 : 1 }}><ChevronRight/></button>
+      <button onClick={next} disabled={index===stories.length-1} aria-label="التالي" style={{ position: "absolute", zIndex: 7, top: "50%", left: 8, ...iconButton, opacity: index === stories.length - 1 ? 0.35 : 1 }}><ChevronLeft/></button>
     </section>}
     {error && <p role="alert" style={{ position: "fixed", bottom: 10, color: "#ffaaaa" }}>{error}</p>}
     <style jsx>{`@keyframes storyProgress { from { width: 0 } to { width: 100% } }`}</style>
