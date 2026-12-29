@@ -13,12 +13,28 @@ export default function SettingsPage() {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [confirm,setConfirm]=useState("");
+  const [isPrivate,setIsPrivate]=useState(false);
+  const [blocks,setBlocks]=useState<any[]>([]);
+  const [mutes,setMutes]=useState<any[]>([]);
+  const [requests,setRequests]=useState<any[]>([]);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
 
-  useEffect(()=>{void db.auth.getUser().then(({data})=>{if(!data.user){window.location.href="/login?next=/settings";return;}setUser(data.user);setEmail(data.user.email||"");setLoading(false);});},[db]);
+  useEffect(()=>{void (async()=>{
+    const {data}=await db.auth.getUser();
+    if(!data.user){window.location.href="/login?next=/settings";return;}
+    setUser(data.user);setEmail(data.user.email||"");
+    const [profile,blocked,muted,incoming]=await Promise.all([
+      db.from("profiles").select("is_private").eq("id",data.user.id).maybeSingle(),
+      db.from("user_blocks").select("blocked_id,created_at").eq("blocker_id",data.user.id).order("created_at",{ascending:false}),
+      db.from("user_mutes").select("muted_id,created_at").eq("muter_id",data.user.id).order("created_at",{ascending:false}),
+      db.from("follow_requests").select("requester_id,created_at,status").eq("target_id",data.user.id).eq("status","pending").order("created_at",{ascending:false})
+    ]);
+    setIsPrivate(!!profile.data?.is_private);setBlocks(blocked.data||[]);setMutes(muted.data||[]);setRequests(incoming.data||[]);
+    setLoading(false);
+  })();},[db]);
 
   async function updateEmail(e:React.FormEvent){
     e.preventDefault();if(!user||busy||!email.trim()||email.trim()===user.email)return;
@@ -36,6 +52,32 @@ export default function SettingsPage() {
     if(e2)setError(e2.message);else{setMessage("تم تحديث كلمة المرور.");setPassword("");setConfirm("");}
     setBusy(false);
   }
+  async function togglePrivacy(next:boolean){
+    if(!user||busy)return;setBusy(true);setError("");setMessage("");
+    const {error:e2}=await db.from("profiles").update({is_private:next}).eq("id",user.id);
+    if(e2)setError(e2.message);else{setIsPrivate(next);setMessage(next?"تم تحويل الحساب إلى خاص.":"تم جعل الحساب عامًا.");}
+    setBusy(false);
+  }
+  async function removeBlock(id:string){
+    const {error:e2}=await db.from("user_blocks").delete().eq("blocker_id",user.id).eq("blocked_id",id);
+    if(e2)setError(e2.message);else setBlocks(old=>old.filter(x=>x.blocked_id!==id));
+  }
+  async function removeMute(id:string){
+    const {error:e2}=await db.from("user_mutes").delete().eq("muter_id",user.id).eq("muted_id",id);
+    if(e2)setError(e2.message);else setMutes(old=>old.filter(x=>x.muted_id!==id));
+  }
+  async function decideRequest(id:string,accept:boolean){
+    if(!user||busy)return;setBusy(true);setError("");
+    const {error:e2}=await db.from("follow_requests").update({status:accept?"accepted":"rejected",updated_at:new Date().toISOString()}).eq("requester_id",id).eq("target_id",user.id);
+    if(e2)setError(e2.message);
+    else if(accept){
+      const {error:followError}=await db.from("follows").upsert({follower_id:id,following_id:user.id},{onConflict:"follower_id,following_id",ignoreDuplicates:true});
+      if(followError)setError(followError.message);
+    }
+    if(!e2)setRequests(old=>old.filter(x=>x.requester_id!==id));
+    setBusy(false);
+  }
+
   async function signOut(){
     setBusy(true);const {error:e2}=await db.auth.signOut();
     if(e2){setError(e2.message);setBusy(false);return;}
