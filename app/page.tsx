@@ -43,6 +43,8 @@ export default function HomePage() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [myReactions, setMyReactions] = useState<Record<string, string>>({});
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [feedMode, setFeedMode] = useState<"all" | "following">("all");
   const [saved, setSaved] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -60,18 +62,21 @@ export default function HomePage() {
     const currentUser = auth.user;
     setUser(currentUser);
     if (currentUser) {
-      const [{ data: p }, { data: reactions }, { data: savedRows }] = await Promise.all([
+      const [{ data: p }, { data: reactions }, { data: savedRows }, { data: follows }] = await Promise.all([
         db.from("profiles").select("id,display_name,username,avatar_url,account_type,is_verified").eq("id", currentUser.id).maybeSingle(),
         db.from("reactions").select("post_id,reaction_type").eq("user_id", currentUser.id),
         db.from("saved_posts").select("post_id").eq("user_id", currentUser.id),
+        db.from("follows").select("following_id").eq("follower_id", currentUser.id),
       ]);
       setProfile(p);
       setMyReactions(Object.fromEntries((reactions || []).map((r: any) => [r.post_id, r.reaction_type])));
       setSaved((savedRows || []).map((r: any) => r.post_id));
+      setFollowingIds((follows || []).map((r: any) => r.following_id));
     } else {
       setProfile(null);
       setMyReactions({});
       setSaved([]);
+      setFollowingIds([]);
     }
     const { data, error: feedError } = await db
       .from("posts")
@@ -174,9 +179,11 @@ export default function HomePage() {
 
   const visiblePosts = posts.filter((p) => {
     const q = search.trim().toLowerCase();
-    return !q || (p.body || "").toLowerCase().includes(q)
+    const matchesSearch = !q || (p.body || "").toLowerCase().includes(q)
       || (p.profiles?.display_name || "").toLowerCase().includes(q)
       || (p.profiles?.username || "").toLowerCase().includes(q);
+    const matchesFeed = feedMode === "all" || p.author_id === user?.id || followingIds.includes(p.author_id);
+    return matchesSearch && matchesFeed;
   });
 
   return <>
@@ -224,6 +231,10 @@ export default function HomePage() {
           </div>
         </section>
 
+        <div className="card" style={{ display: "flex", gap: 8 }}>
+          <button className={"btn " + (feedMode === "all" ? "" : "secondary")} onClick={() => setFeedMode("all")}>لك</button>
+          <button className={"btn " + (feedMode === "following" ? "" : "secondary")} onClick={() => setFeedMode("following")}>المتابَعون</button>
+        </div>
         {error && <div className="card" role="alert" style={{ color: "#ffb5b5" }}>{error}</div>}
         {loading ? <div className="card">جارٍ تحميل المنشورات...</div> : visiblePosts.length ? visiblePosts.map((p) => (
           <article className="card" key={p.id}>
