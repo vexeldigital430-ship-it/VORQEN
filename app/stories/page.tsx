@@ -20,6 +20,10 @@ export default function StoriesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showViews, setShowViews] = useState(false);
+  const [reactionCount,setReactionCount]=useState(0);
+  const [reacted,setReacted]=useState(false);
+  const [replyDraft,setReplyDraft]=useState("");
+  const [replySending,setReplySending]=useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -41,6 +45,15 @@ export default function StoriesPage() {
 
   useEffect(() => {
     if (!current) return;
+    setReplyDraft("");
+    void (async()=>{
+      const {count}=await db.from("story_reactions").select("id",{count:"exact",head:true}).eq("story_id",current.id);
+      setReactionCount(count||0);
+      if(user){
+        const {data}=await db.from("story_reactions").select("id").eq("story_id",current.id).eq("user_id",user.id).maybeSingle();
+        setReacted(!!data);
+      }else setReacted(false);
+    })();
     if (user && current.user_id !== user.id) {
       void db.from("story_views").upsert({ story_id: current.id, viewer_id: user.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });
     }
@@ -59,6 +72,26 @@ export default function StoriesPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [next, previous]);
+
+  async function toggleReaction(){
+    if(!user){window.location.href="/login?next=/stories";return;}
+    if(!current)return;
+    const result=reacted
+      ? await db.from("story_reactions").delete().eq("story_id",current.id).eq("user_id",user.id)
+      : await db.from("story_reactions").insert({story_id:current.id,user_id:user.id,reaction_type:"like"});
+    if(result.error)setError("تعذر تسجيل التفاعل: "+result.error.message);
+    else{setReacted(!reacted);setReactionCount(n=>Math.max(0,n+(reacted?-1:1)));}
+  }
+
+  async function sendReply(e:React.FormEvent){
+    e.preventDefault();
+    if(!user){window.location.href="/login?next=/stories";return;}
+    if(!current||current.user_id===user.id||!replyDraft.trim()||replySending)return;
+    setReplySending(true);setError("");
+    const {error:e2}=await db.from("story_replies").insert({story_id:current.id,sender_id:user.id,body:replyDraft.trim()});
+    if(e2)setError("تعذر إرسال الرد: "+e2.message);else setReplyDraft("");
+    setReplySending(false);
+  }
 
   async function removeStory() {
     if (!current || !user || current.user_id !== user.id) return;
@@ -92,6 +125,13 @@ export default function StoriesPage() {
         <button onClick={next} aria-label="القصة التالية" style={{ flex: 1, background: "transparent", border: 0 }}/>
       </div>
       {current.caption && <div style={{ position: "absolute", zIndex: 4, bottom: 26, right: 18, left: 18, textAlign: "center", textShadow: "0 1px 8px #000", pointerEvents: "none", lineHeight: 1.7 }}>{current.caption}</div>}
+      <div style={{position:"absolute",zIndex:9,bottom:10,right:12,left:12,display:"flex",alignItems:"center",gap:8,pointerEvents:"auto"}}>
+        <button onClick={()=>void toggleReaction()} aria-label="تفاعل مع القصة" style={{...iconButton,width:44,height:44,flexShrink:0,background:reacted?"#f2f2f2":"#0009",color:reacted?"#111":"#fff"}}>♥ {reactionCount}</button>
+        {user?.id!==current.user_id&&<form onSubmit={sendReply} style={{display:"flex",gap:6,flex:1,minWidth:0}}>
+          <input value={replyDraft} onChange={e=>setReplyDraft(e.target.value)} maxLength={1000} placeholder="رد على القصة..." style={{flex:1,minWidth:0,border:"1px solid #ffffff55",background:"#0009",color:"#fff",borderRadius:24,padding:"10px 13px",outline:"none"}}/>
+          <button disabled={!replyDraft.trim()||replySending} style={{...iconButton,width:44,height:44,background:"#f2f2f2",color:"#111",opacity:replySending ? .5 : 1}}>➤</button>
+        </form>}
+      </div>
       {showViews && <div style={{ position: "absolute", zIndex: 8, bottom: 0, right: 0, left: 0, padding: 18, background: "#111f", borderTop: "1px solid #444" }}>المشاهدات: {current.story_views?.[0]?.count ?? 0}</div>}
       <button onClick={() => window.location.href="/"} aria-label="إغلاق القصص" style={{ position: "absolute", zIndex: 7, bottom: 12, left: 12, ...iconButton }}><X size={18}/></button>
       <button onClick={previous} disabled={index===0} aria-label="السابق" style={{ position: "absolute", zIndex: 7, top: "50%", right: 8, ...iconButton, opacity: index === 0 ? 0.35 : 1 }}><ChevronRight/></button>
