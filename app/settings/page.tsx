@@ -105,7 +105,28 @@ export default function SettingsPage() {
       <h2 style={{fontSize:18}}><Shield size={18} style={{verticalAlign:"middle"}}/> الخصوصية والأمان</h2>
       <p className="muted">راجع بيانات ملفك الشخصي وإدارة ظهور معلوماتك.</p>
       <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="btn secondary" href="/profile">تعديل الملف الشخصي</Link><Link className="btn secondary" href="/search"><ExternalLink size={15}/> البحث عن الحسابات</Link></div>
-      <p className="muted" style={{marginTop:14}}>إعدادات الحساب الخاص والحظر وكتم الحسابات ستظهر هنا بعد ربطها بجداول الخصوصية وحفظها في قاعدة البيانات.</p>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:14,paddingTop:14,borderTop:"1px solid #292929"}}>
+        <div><strong>حساب خاص</strong><p className="muted">عند التفعيل، لا يرى منشوراتك إلا المتابعون المقبولون.</p></div>
+        <button className={"btn "+(isPrivate?"":"secondary")} disabled={busy} onClick={()=>void togglePrivacy(!isPrivate)}>{isPrivate?"الحساب خاص — إيقاف":"الحساب عام — تفعيل الخاص"}</button>
+      </div>
+    </section>
+    <section className="card" style={{marginTop:14}}>
+      <h2 style={{fontSize:18}}>طلبات المتابعة ({requests.length})</h2>
+      {requests.map(x=><div className="trend" key={x.requester_id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+        <span><strong>طلب متابعة جديد</strong><span className="muted" style={{display:"block"}}>{x.requester_id}</span></span>
+        <span style={{display:"flex",gap:8}}><button className="btn" disabled={busy} onClick={()=>void decideRequest(x.requester_id,true)}>قبول</button><button className="btn secondary" disabled={busy} onClick={()=>void decideRequest(x.requester_id,false)}>رفض</button></span>
+      </div>)}
+      {!requests.length&&<p className="muted">لا توجد طلبات متابعة معلقة.</p>}
+    </section>
+    <section className="card" style={{marginTop:14}}>
+      <h2 style={{fontSize:18}}>الحسابات المحظورة ({blocks.length})</h2>
+      {blocks.map(x=><div className="trend" key={x.blocked_id} style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}><span className="muted">{x.blocked_id}</span><button className="btn secondary" onClick={()=>void removeBlock(x.blocked_id)}>إلغاء الحظر</button></div>)}
+      {!blocks.length&&<p className="muted">لا توجد حسابات محظورة.</p>}
+    </section>
+    <section className="card" style={{marginTop:14}}>
+      <h2 style={{fontSize:18}}>الحسابات المكتومة ({mutes.length})</h2>
+      {mutes.map(x=><div className="trend" key={x.muted_id} style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}><span className="muted">{x.muted_id}</span><button className="btn secondary" onClick={()=>void removeMute(x.muted_id)}>إلغاء الكتم</button></div>)}
+      {!mutes.length&&<p className="muted">لا توجد حسابات مكتومة.</p>}
     </section>
     <button className="btn secondary" style={{marginTop:14,width:"100%"}} disabled={busy} onClick={()=>void signOut()}><LogOut size={17} style={{verticalAlign:"middle"}}/> تسجيل الخروج من الحساب</button>
   </main>;
