@@ -357,3 +357,10 @@ create trigger trg_notify_new_message after insert on public.messages for each r
 
 drop trigger if exists trg_apply_accepted_follow_request on public.follow_requests;
 create trigger trg_apply_accepted_follow_request after update of status on public.follow_requests for each row execute function private.apply_accepted_follow_request();
+
+drop policy if exists "admins delete stories" on public.stories;
+create policy "admins delete stories" on public.stories
+for delete to authenticated using ((select public.is_vorqen_admin()));
+drop policy if exists "admins delete story media" on storage.objects;
+create policy "admins delete story media" on storage.objects
+for delete to authenticated using (bucket_id='story-media' and (select public.is_vorqen_admin()));
