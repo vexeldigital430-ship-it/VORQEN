@@ -81,21 +81,23 @@ drop policy if exists "public posts readable with privacy blocks and mutes" on p
 create policy "public posts readable with privacy blocks and mutes" on public.posts
 for select to anon, authenticated
 using (
-  visibility = 'public'
-  and exists (
-    select 1 from public.profiles p
-    where p.id = posts.author_id
-      and (not p.is_private or p.id = (select auth.uid())
-        or exists (select 1 from public.follows f where f.follower_id = (select auth.uid()) and f.following_id = p.id))
-  )
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = (select auth.uid()) and b.blocked_id = posts.author_id)
-       or (b.blocker_id = posts.author_id and b.blocked_id = (select auth.uid()))
-  )
-  and not exists (
-    select 1 from public.user_mutes m
-    where m.muter_id = (select auth.uid()) and m.muted_id = posts.author_id
+  public.is_vorqen_admin() or (
+    visibility = 'public'
+    and exists (
+      select 1 from public.profiles p
+      where p.id = posts.author_id
+        and (not p.is_private or p.id = (select auth.uid())
+          or exists (select 1 from public.follows f where f.follower_id = (select auth.uid()) and f.following_id = p.id))
+    )
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id = (select auth.uid()) and b.blocked_id = posts.author_id)
+         or (b.blocker_id = posts.author_id and b.blocked_id = (select auth.uid()))
+    )
+    and not exists (
+      select 1 from public.user_mutes m
+      where m.muter_id = (select auth.uid()) and m.muted_id = posts.author_id
+    )
   )
 );
 
@@ -104,21 +106,23 @@ drop policy if exists "active stories readable with privacy blocks and mutes" on
 create policy "active stories readable with privacy blocks and mutes" on public.stories
 for select to anon, authenticated
 using (
-  expires_at > now()
-  and exists (
-    select 1 from public.profiles p
-    where p.id = stories.user_id
-      and (not p.is_private or p.id = (select auth.uid())
-        or exists (select 1 from public.follows f where f.follower_id = (select auth.uid()) and f.following_id = p.id))
-  )
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = (select auth.uid()) and b.blocked_id = stories.user_id)
-       or (b.blocker_id = stories.user_id and b.blocked_id = (select auth.uid()))
-  )
-  and not exists (
-    select 1 from public.user_mutes m
-    where m.muter_id = (select auth.uid()) and m.muted_id = stories.user_id
+  public.is_vorqen_admin() or (
+    expires_at > now()
+    and exists (
+      select 1 from public.profiles p
+      where p.id = stories.user_id
+        and (not p.is_private or p.id = (select auth.uid())
+          or exists (select 1 from public.follows f where f.follower_id = (select auth.uid()) and f.following_id = p.id))
+    )
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id = (select auth.uid()) and b.blocked_id = stories.user_id)
+         or (b.blocker_id = stories.user_id and b.blocked_id = (select auth.uid()))
+    )
+    and not exists (
+      select 1 from public.user_mutes m
+      where m.muter_id = (select auth.uid()) and m.muted_id = stories.user_id
+    )
   )
 );
 
