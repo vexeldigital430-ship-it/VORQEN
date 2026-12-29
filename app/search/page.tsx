@@ -74,7 +74,7 @@ export default function SearchPage() {
         {showPosts && <section style={{marginTop:20}}>
           <h2 style={{fontSize:18}}><FileText size={18} style={{verticalAlign:"middle"}}/> المنشورات ({posts.length})</h2>
           {posts.map(post=>{ const author=Array.isArray(post.profiles)?post.profiles[0]:post.profiles; return <article key={post.id} className="card" style={{marginTop:10,background:"#0b0b0b"}}>
-            <Link href={author?.username?"/u/"+encodeURIComponent(post.profiles.username):"/"}><strong>{author?.display_name||"عضو VORQEN"}</strong><span className="muted" style={{marginRight:8}}>{post.profiles?.username?"@"+post.profiles.username:""}</span></Link>
+            <Link href={author?.username?"/u/"+encodeURIComponent(author.username):"/"}><strong>{author?.display_name||"عضو VORQEN"}</strong><span className="muted" style={{marginRight:8}}>{author?.username?"@"+author.username:""}</span></Link>
             <p style={{whiteSpace:"pre-wrap",lineHeight:1.9}}>{post.body||"منشور وسائط"}</p>
             {Array.isArray(post.media)&&post.media.some((m:any)=>m.url)&&<Link className="muted" href="/videos">عرض الوسائط في الفيديوهات</Link>}
             <span className="muted" style={{display:"block"}}>{new Date(post.created_at).toLocaleString("ar-EG")}</span>
