@@ -230,7 +230,7 @@ export default function HomePage() {
             <div className="post-head">
               <div className="avatar">{p.profiles?.display_name?.[0] || "V"}</div>
               <div className="post-meta">
-                <strong>{p.profiles?.display_name || "عضو فوركين"}</strong>
+                {p.profiles?.username ? <Link href={"/u/" + encodeURIComponent(p.profiles.username)}><strong>{p.profiles?.display_name || "عضو فوركين"}</strong></Link> : <strong>{p.profiles?.display_name || "عضو فوركين"}</strong>}
                 <div className="muted">{p.profiles?.username ? "@" + p.profiles.username + " · " : ""}{new Date(p.created_at).toLocaleString("ar-EG")}</div>
               </div>
               {p.profiles?.is_verified && <span className="pill">موثّق</span>}
