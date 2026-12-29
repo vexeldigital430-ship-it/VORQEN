@@ -7,12 +7,14 @@ on:
     paths:
       - "package.json"
       - "capacitor.config.ts"
-      - "app/**"
-      - "public/**"
       - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
+
+concurrency:
+  group: vorqen-android-apk
+  cancel-in-progress: true
 
 jobs:
   build-apk:
