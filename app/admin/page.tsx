@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Users, FileText, Flag, Briefcase, ShieldCheck, Settings, Store, Rocket, Video,
+  Users, FileText, Flag, Briefcase, ShieldCheck, Settings, Store, Rocket, Video, Camera,
   LayoutDashboard, LogOut, RefreshCw, Trash2, Check, X, BarChart3,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Tab = "overview" | "members" | "posts" | "videos" | "analytics" | "reports" | "jobs" | "services" | "projects";
+type Tab = "overview" | "members" | "posts" | "videos" | "stories" | "analytics" | "reports" | "jobs" | "services" | "projects";
 type Row = Record<string, any>;
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
@@ -17,6 +17,7 @@ const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: "members", label: "الأعضاء", icon: Users },
   { id: "posts", label: "المنشورات", icon: FileText },
   { id: "videos", label: "الفيديوهات", icon: Video },
+  { id: "stories", label: "القصص", icon: Camera },
   { id: "analytics", label: "تحليلات المشاهدة", icon: BarChart3 },
   { id: "reports", label: "البلاغات", icon: Flag },
   { id: "jobs", label: "الفرص", icon: Briefcase },
@@ -31,11 +32,12 @@ export default function Admin() {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [counts, setCounts] = useState({ users: 0, posts: 0, videos: 0, views: 0, reports: 0, jobs: 0, services: 0, projects: 0 });
+  const [counts, setCounts] = useState({ users: 0, posts: 0, videos: 0, stories: 0, views: 0, reports: 0, jobs: 0, services: 0, projects: 0 });
   const [members, setMembers] = useState<Row[]>([]);
   const [posts, setPosts] = useState<Row[]>([]);
   const [videos, setVideos] = useState<Row[]>([]);
   const [viewRows, setViewRows] = useState<Row[]>([]);
+  const [stories, setStories] = useState<Row[]>([]);
   const [reports, setReports] = useState<Row[]>([]);
   const [jobs, setJobs] = useState<Row[]>([]);
   const [services, setServices] = useState<Row[]>([]);
@@ -58,11 +60,12 @@ export default function Admin() {
       return;
     }
 
-    const [u, p, v, vw, r, j, s, pr, memberRows, postRows, videoRows, viewData, reportRows, jobRows, serviceRows, projectRows] = await Promise.all([
+    const [u, p, v, vw, st, r, j, s, pr, memberRows, postRows, videoRows, viewData, storyRows, reportRows, jobRows, serviceRows, projectRows] = await Promise.all([
       db.from("profiles").select("*", { count: "exact", head: true }),
       db.from("posts").select("*", { count: "exact", head: true }),
       db.from("posts").select("*", { count: "exact", head: true }).eq("post_type", "video"),
       db.from("post_views").select("*", { count: "exact", head: true }),
+      db.from("stories").select("*", { count: "exact", head: true }),
       db.from("reports").select("*", { count: "exact", head: true }),
       db.from("jobs").select("*", { count: "exact", head: true }),
       db.from("services").select("*", { count: "exact", head: true }),
@@ -71,19 +74,21 @@ export default function Admin() {
       db.from("posts").select("id,author_id,body,created_at,visibility").order("created_at", { ascending: false }).limit(100),
       db.from("posts").select("id,author_id,body,media,created_at").eq("post_type", "video").order("created_at", { ascending: false }).limit(100),
       db.from("post_views").select("post_id,watched_seconds,completed,created_at").order("created_at", { ascending: false }).limit(1000),
+      db.from("stories").select("id,user_id,caption,media_url,media_path,media_type,created_at,expires_at").order("created_at", { ascending: false }).limit(100),
       db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("jobs").select("id,owner_id,title,organization,status,location,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("services").select("id,owner_id,title,category,status,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("projects").select("id,owner_id,title,project_type,status,created_at").order("created_at", { ascending: false }).limit(100),
     ]);
 
-    const firstError = [u, p, v, vw, r, j, s, pr, memberRows, postRows, videoRows, viewData, reportRows, jobRows, serviceRows, projectRows].find((x) => x.error)?.error;
+    const firstError = [u, p, v, vw, st, r, j, s, pr, memberRows, postRows, videoRows, viewData, storyRows, reportRows, jobRows, serviceRows, projectRows].find((x) => x.error)?.error;
     if (firstError) setError(firstError.message);
-    setCounts({ users: u.count || 0, posts: p.count || 0, videos: v.count || 0, views: vw.count || 0, reports: r.count || 0, jobs: j.count || 0, services: s.count || 0, projects: pr.count || 0 });
+    setCounts({ users: u.count || 0, posts: p.count || 0, videos: v.count || 0, views: vw.count || 0, stories: st.count || 0, reports: r.count || 0, jobs: j.count || 0, services: s.count || 0, projects: pr.count || 0 });
     setMembers(memberRows.data || []);
     setPosts(postRows.data || []);
     setVideos(videoRows.data || []);
     setViewRows(viewData.data || []);
+    setStories(storyRows.data || []);
     setReports(reportRows.data || []);
     setJobs(jobRows.data || []);
     setServices(serviceRows.data || []);
@@ -121,6 +126,19 @@ export default function Admin() {
     setBusy("");
   }
 
+  async function deleteStory(story:Row) {
+    if(!window.confirm("هل تريد حذف هذه القصة وملفها نهائيًا؟"))return;
+    setBusy(story.id);setError("");
+    const db=createClient();
+    if(story.media_path){
+      const {error:storageError}=await db.storage.from("story-media").remove([story.media_path]);
+      if(storageError){setError(storageError.message);setBusy("");return;}
+    }
+    const {error}=await db.from("stories").delete().eq("id",story.id);
+    if(error)setError(error.message);else await load();
+    setBusy("");
+  }
+
   async function deletePost(id: string) {
     if (!window.confirm("هل تريد حذف المنشور نهائيًا؟")) return;
     setBusy(id); setError("");
@@ -144,7 +162,7 @@ export default function Admin() {
   </div></div>;
 
   const statCards = [
-    [Users, "الأعضاء", counts.users], [FileText, "المنشورات", counts.posts], [Video, "الفيديوهات", counts.videos], [BarChart3, "مشاهدات الفيديو", counts.views],
+    [Users, "الأعضاء", counts.users], [FileText, "المنشورات", counts.posts], [Video, "الفيديوهات", counts.videos], [BarChart3, "مشاهدات الفيديو", counts.views], [Camera, "القصص", counts.stories],
     [Flag, "البلاغات", counts.reports], [Briefcase, "الفرص", counts.jobs], [Store, "الخدمات", counts.services], [Rocket, "المشاريع", counts.projects],
   ] as const;
 
@@ -193,6 +211,13 @@ export default function Admin() {
             <div style={{flex:1,minWidth:180}}><strong>{v.body||"فيديو بدون وصف"}</strong><div className="muted">{new Date(v.created_at).toLocaleString("ar-EG")} · {v.author_id}</div><button className="btn secondary" style={{marginTop:10}} disabled={busy===v.id} onClick={()=>void deletePost(v.id)}><Trash2 size={15}/> حذف الفيديو</button></div>
           </div>)}
           {!videos.length&&<p className="muted">لا توجد فيديوهات للمراجعة.</p>}
+        </section>}
+        {tab === "stories" && <section className="card"><h2>مراجعة القصص ({counts.stories})</h2>
+          {stories.map((s)=><div className="trend" key={s.id} style={{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap"}}>
+            <div style={{width:90,height:130,background:"#080808",borderRadius:10,overflow:"hidden"}}>{s.media_type==="video"?<video src={s.media_url} controls playsInline style={{width:"100%",height:"100%",objectFit:"contain"}}/>:<img src={s.media_url} alt="" style={{width:"100%",height:"100%",objectFit:"contain"}}/>}</div>
+            <div style={{flex:1,minWidth:180}}><strong>{s.caption||"قصة بدون وصف"}</strong><div className="muted">{new Date(s.created_at).toLocaleString("ar-EG")} · تنتهي {new Date(s.expires_at).toLocaleString("ar-EG")}</div><button className="btn secondary" style={{marginTop:10}} disabled={busy===s.id} onClick={()=>void deleteStory(s)}><Trash2 size={15}/> حذف القصة</button></div>
+          </div>)}
+          {!stories.length&&<p className="muted">لا توجد قصص للمراجعة.</p>}
         </section>}
         {tab === "analytics" && <section className="card"><h2>تحليلات المشاهدة</h2>
           <p className="muted">إجمالي المشاهدات المسجلة: {counts.views} · يعرض أعلى 20 فيديو حسب المشاهدات ضمن آخر 1000 سجل.</p>
