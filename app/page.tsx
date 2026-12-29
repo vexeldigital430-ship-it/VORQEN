@@ -25,7 +25,7 @@ type Comment = Row & { id: string; body: string; created_at: string; profiles?: 
 const links = [
   ["الرئيسية", Home, "/"],
   ["استكشف", Compass, "#discover"],
-  ["الفيديوهات", Video, "#videos"],
+  ["الفيديوهات", Video, "/videos"],
   ["القصص", Plus, "/stories"],
   ["الخدمات", Briefcase, "/services"],
   ["الفرص", Grid3X3, "/jobs"],
