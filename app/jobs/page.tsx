@@ -19,8 +19,8 @@ export default function JobsPage() {
   async function load() {
     const { data: auth } = await db.auth.getUser();
     setUser(auth.user);
-    let request = db.from("jobs").select("id,owner_id,title,organization,description,requirements,location,work_type,salary_text,apply_url,deadline,status,created_at,profiles(display_name,username)").eq("status", "published");
-    if (auth.user) request = db.from("jobs").select("id,owner_id,title,organization,description,requirements,location,work_type,salary_text,apply_url,deadline,status,created_at,profiles(display_name,username)").or("status.eq.published,owner_id.eq." + auth.user.id);
+    let request = db.from("jobs").select("id,owner_id,title,organization,description,requirements,location,work_type,salary_text,apply_url,deadline,status,created_at,profiles!jobs_owner_id_fkey(display_name,username)").eq("status", "published");
+    if (auth.user) request = db.from("jobs").select("id,owner_id,title,organization,description,requirements,location,work_type,salary_text,apply_url,deadline,status,created_at,profiles!jobs_owner_id_fkey(display_name,username)").or("status.eq.published,owner_id.eq." + auth.user.id);
     const { data, error: e } = await request.order("created_at", { ascending: false }).limit(100);
     if (e) setError(e.message);
     setItems(data || []);
