@@ -32,8 +32,8 @@ const links = [
   ["المجتمعات", Users, "#communities"],
   ["المساعدات", HandHeart, "#help"],
   ["الرسائل", MessageCircle, "#messages"],
-  ["الإشعارات", Bell, "#notifications"],
-  ["المحفوظات", Bookmark, "#saved"],
+  ["الإشعارات", Bell, "/notifications"],
+  ["المحفوظات", Bookmark, "/saved"],
 ] as const;
 
 export default function HomePage() {
