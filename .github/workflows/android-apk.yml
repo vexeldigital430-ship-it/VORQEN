@@ -41,8 +41,16 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Review dependency advisories
+        run: npm audit --json > npm-audit.json || true
+
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Prepare Capacitor web directory
+        run: |
+          mkdir -p out
+          printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>VORQEN</title><body>VORQEN</body></html>' > out/index.html
 
       - name: Sync Capacitor
         run: npx cap sync android
