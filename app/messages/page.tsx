@@ -85,7 +85,45 @@ export default function MessagesPage() {
     setSending(false);
   }
 
-  useEffect(() => { void loadInbox(); }, []);
+  useEffect(() => {
+    let channel: any = null;
+    let cancelled = false;
+
+    async function setupRealtime() {
+      await loadInbox();
+      const { data: auth } = await db.auth.getUser();
+      if (!auth.user || cancelled) return;
+
+      channel = db.channel("messages:" + auth.user.id)
+        .on("postgres_changes", {
+          event: "INSERT", schema: "public", table: "messages",
+          filter: "recipient_id=eq." + auth.user.id,
+        }, (payload) => {
+          const message = payload.new as Message;
+          if (partner?.id === message.sender_id) {
+            setMessages((old) => old.some((item) => item.id === message.id) ? old : [...old, message]);
+          }
+          void loadInbox();
+        })
+        .on("postgres_changes", {
+          event: "INSERT", schema: "public", table: "messages",
+          filter: "sender_id=eq." + auth.user.id,
+        }, (payload) => {
+          const message = payload.new as Message;
+          if (partner?.id === message.recipient_id) {
+            setMessages((old) => old.some((item) => item.id === message.id) ? old : [...old, message]);
+          }
+          void loadInbox();
+        })
+        .subscribe();
+    }
+
+    void setupRealtime();
+    return () => {
+      cancelled = true;
+      if (channel) void db.removeChannel(channel);
+    };
+  }, [db, partner?.id]);
 
   return <div className="shell" style={{ maxWidth: 1100, paddingBottom: 60 }}>
     <header className="topbar" style={{ margin: "0 -22px 22px" }}><Link href="/" className="brand">VORQEN<span>.</span></Link><Link href="/" className="navitem"><ArrowRight size={17} /> الرئيسية</Link></header>
