@@ -15,6 +15,7 @@ type Story = {
   created_at: string;
   expires_at: string;
   profiles?: { display_name?: string; username?: string | null; avatar_url?: string | null } | null;
+  story_views?: { count: number }[];
 };
 
 export default function StoriesPage() {
@@ -35,7 +36,7 @@ export default function StoriesPage() {
     setUser(auth.user);
     const { data, error: loadError } = await db
       .from("stories")
-      .select("id,user_id,media_url,media_path,media_type,caption,created_at,expires_at,profiles!stories_user_id_fkey(display_name,username,avatar_url)")
+      .select("id,user_id,media_url,media_path,media_type,caption,created_at,expires_at,profiles!stories_user_id_fkey(display_name,username,avatar_url),story_views(count)")
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(100);
@@ -80,7 +81,7 @@ export default function StoriesPage() {
     }
   }
 
-  async function removeStory(story: Story) {
+  async function recordView(story: Story) {\n    if (!user || story.user_id === user.id) return;\n    await db.from("story_views").upsert({ story_id: story.id, viewer_id: user.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });\n  }\n\n  async function removeStory(story: Story) {
     if (!user || story.user_id !== user.id) return;
     const { error: deleteError } = await db.from("stories").delete().eq("id", story.id).eq("user_id", user.id);
     if (deleteError) { setError("تعذر حذف القصة: " + deleteError.message); return; }
@@ -116,7 +117,7 @@ export default function StoriesPage() {
         {loading ? <p style={{ color: "#aaa" }}>جارٍ تحميل القصص...</p> : stories.length === 0 ? <div style={{ border: "1px dashed #333", borderRadius: 18, padding: 32, textAlign: "center", color: "#888" }}>لا توجد قصص نشطة حاليًا. كن أول من يشارك قصة.</div> : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 14 }}>
             {stories.map((story) => <article key={story.id} style={{ background: "#111", border: "1px solid #292929", borderRadius: 16, overflow: "hidden" }}>
-              <div style={{ height: 320, background: "#000", display: "grid", placeItems: "center" }}>
+              <div onClick={() => void recordView(story)} style={{ height: 320, background: "#000", display: "grid", placeItems: "center", cursor: "pointer" }}>
                 {story.media_type === "video" ? <video src={story.media_url} controls playsInline style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <img src={story.media_url} alt={story.caption || "قصة"} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
               </div>
               <div style={{ padding: 12 }}>
@@ -124,7 +125,7 @@ export default function StoriesPage() {
                 {story.profiles?.username && <span style={{ color: "#888", marginRight: 6 }}>@{story.profiles.username}</span>}
                 {story.caption && <p style={{ color: "#ddd", margin: "8px 0" }}>{story.caption}</p>}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#888", fontSize: 12 }}>
-                  <span><Clock3 size={13} style={{ verticalAlign: "middle" }} /> تنتهي {new Date(story.expires_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>
+                  <span><Clock3 size={13} style={{ verticalAlign: "middle" }} /> تنتهي {new Date(story.expires_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>\n                  {user?.id === story.user_id && <span style={{ color: "#aaa" }}>المشاهدات: {story.story_views?.[0]?.count ?? 0}</span>}
                   {user?.id === story.user_id && <button onClick={() => void removeStory(story)} aria-label="حذف قصتي" style={{ background: "transparent", color: "#aaa", border: 0, cursor: "pointer" }}><Trash2 size={16} /></button>}
                 </div>
               </div>
