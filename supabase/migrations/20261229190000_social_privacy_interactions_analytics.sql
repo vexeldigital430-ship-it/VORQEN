@@ -299,6 +299,18 @@ begin
   return new;
 end;
 $$;
+create or replace function private.apply_accepted_follow_request()
+returns trigger language plpgsql security definer set search_path = '' as $
+begin
+  if new.status='accepted' and old.status is distinct from 'accepted' then
+    insert into public.follows(follower_id,following_id)
+    values(new.requester_id,new.target_id)
+    on conflict (follower_id,following_id) do nothing;
+  end if;
+  return new;
+end;
+$;
+
 create or replace function private.notify_new_message()
 returns trigger language plpgsql security definer set search_path = '' as $
 begin
@@ -327,6 +339,7 @@ revoke all on function private.notify_follow_request() from public,anon,authenti
 revoke all on function private.notify_post_reaction() from public,anon,authenticated;
 revoke all on function private.notify_post_comment() from public,anon,authenticated;
 revoke all on function private.notify_new_message() from public,anon,authenticated;
+revoke all on function private.apply_accepted_follow_request() from public,anon,authenticated;
 
 drop trigger if exists trg_notify_story_reply on public.story_replies;
 create trigger trg_notify_story_reply after insert on public.story_replies for each row execute function private.notify_story_reply();
@@ -341,3 +354,6 @@ create trigger trg_notify_post_comment after insert on public.comments for each 
 
 drop trigger if exists trg_notify_new_message on public.messages;
 create trigger trg_notify_new_message after insert on public.messages for each row execute function private.notify_new_message();
+
+drop trigger if exists trg_apply_accepted_follow_request on public.follow_requests;
+create trigger trg_apply_accepted_follow_request after update of status on public.follow_requests for each row execute function private.apply_accepted_follow_request();
