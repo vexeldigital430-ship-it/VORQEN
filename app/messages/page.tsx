@@ -136,17 +136,17 @@ export default function MessagesPage() {
           <button className="btn" aria-label="بحث"><Search size={16} /></button>
         </form>
         {results.map((person) => <button key={person.id} className="navitem" style={{ width: "100%", border: 0, background: "transparent", textAlign: "right" }} onClick={() => { setResults([]); setSearch(""); void openThread(person); }}>
-          <span className="avatar">{person.display_name?.[0] || "V"}</span><span>{person.display_name}<small className="muted" style={{ display: "block" }}>@{person.username}</small></span>
+          <span className="avatar" style={{ overflow: "hidden" }}>{person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (person.display_name?.[0] || "V")}</span><span>{person.display_name}<small className="muted" style={{ display: "block" }}>@{person.username}</small></span>
         </button>)}
         <h3>محادثاتك</h3>
         {loading ? <p className="muted">جارٍ التحميل...</p> : conversations.length ? conversations.map((c) => <button key={c.person.id} className={"navitem " + (partner?.id === c.person.id ? "active" : "")} style={{ width: "100%", border: 0, textAlign: "right" }} onClick={() => void openThread(c.person)}>
-          <span className="avatar">{c.person.display_name?.[0] || "V"}</span><span style={{ minWidth: 0, overflow: "hidden" }}><strong>{c.person.display_name}</strong><small className="muted" style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.last.body}</small></span>
+          <span className="avatar" style={{ overflow: "hidden" }}>{c.person.avatar_url ? <img src={c.person.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (c.person.display_name?.[0] || "V")}</span><span style={{ minWidth: 0, overflow: "hidden" }}><strong>{c.person.display_name}</strong><small className="muted" style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.last.body}</small></span>
         </button>) : <p className="muted">لا توجد محادثات بعد. ابحث عن اسم مستخدم لبدء محادثة.</p>}
       </aside>
       <section className="card" style={{ minHeight: 500, display: "flex", flexDirection: "column" }}>
         {partner ? <>
           <div style={{ borderBottom: "1px solid #292929", paddingBottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
-            <div className="avatar">{partner.display_name?.[0] || "V"}</div><div><strong>{partner.display_name}</strong><div className="muted">@{partner.username}</div></div>
+            <div className="avatar" style={{ overflow: "hidden" }}>{partner.avatar_url ? <img src={partner.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (partner.display_name?.[0] || "V")}</div><div><strong>{partner.display_name}</strong><div className="muted">@{partner.username}</div></div>
             <button className="btn secondary" style={{ marginRight: "auto" }} onClick={() => void openThread(partner)}><RefreshCw size={15} /></button>
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: "14px 0", display: "flex", flexDirection: "column", gap: 9, minHeight: 330 }}>
