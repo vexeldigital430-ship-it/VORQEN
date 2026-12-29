@@ -29,7 +29,7 @@ export default function PublicProfilePage() {
       const { data: auth } = await db.auth.getUser();
       setUser(auth.user);
       const { data: p, error: profileError } = await db.from("profiles")
-        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at,avatar_url,cover_url,is_private,pronouns,category,contact_email,contact_phone,social_links")
+        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at,avatar_url,cover_url,is_private,pronouns,category,contact_email,contact_phone,social_links,pinned_post_id")
         .eq("username", username).maybeSingle();
       if (profileError || !p) {
         setError(profileError?.message || "هذا الملف الشخصي غير موجود.");
@@ -147,7 +147,8 @@ export default function PublicProfilePage() {
     </section>
     {error && <p role="alert" style={{ color: "#ffb5b5" }}>{error}</p>}
     <h2>المنشورات</h2>
-    {posts.length ? posts.map((post) => <article className="card" key={post.id} style={{ marginBottom: 12 }}>
+    {posts.length ? [...posts].sort((a,b)=>(a.id===profile.pinned_post_id?-1:0)-(b.id===profile.pinned_post_id?-1:0)).map((post) => <article className="card" key={post.id} style={{ marginBottom: 12 }}>
+      {post.id===profile.pinned_post_id && <div className="muted" style={{marginBottom:8}}>📌 منشور مثبّت</div>}
       <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.9 }}>{post.body || "منشور وسائط"}</p>
       <span className="muted">{new Date(post.created_at).toLocaleString("ar-EG")}</span>
     </article>) : <div className="card">لا توجد منشورات عامة حتى الآن.</div>}
