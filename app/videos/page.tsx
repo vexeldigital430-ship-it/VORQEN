@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Heart, MessageCircle, Bookmark, Share2, Plus, Volume2, VolumeX, UserPlus, Check } from "lucide-react";
+import { ArrowRight, Heart, MessageCircle, Bookmark, Share2, Plus, Volume2, VolumeX } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Media = { url?: string; path?: string; mimeType?: string; name?: string };
