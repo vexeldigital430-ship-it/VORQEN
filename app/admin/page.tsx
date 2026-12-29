@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Users, FileText, Flag, Briefcase, ShieldCheck, Settings,
+  Users, FileText, Flag, Briefcase, ShieldCheck, Settings, Store, Rocket,
   LayoutDashboard, LogOut, RefreshCw, Trash2, Check, X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Tab = "overview" | "members" | "posts" | "reports" | "jobs";
+type Tab = "overview" | "members" | "posts" | "reports" | "jobs" | "services" | "projects";
 type Row = Record<string, any>;
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
@@ -18,6 +18,8 @@ const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: "posts", label: "المنشورات", icon: FileText },
   { id: "reports", label: "البلاغات", icon: Flag },
   { id: "jobs", label: "الفرص", icon: Briefcase },
+  { id: "services", label: "الخدمات", icon: Store },
+  { id: "projects", label: "المشاريع", icon: Rocket },
 ];
 
 export default function Admin() {
@@ -27,11 +29,13 @@ export default function Admin() {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [counts, setCounts] = useState({ users: 0, posts: 0, reports: 0, jobs: 0 });
+  const [counts, setCounts] = useState({ users: 0, posts: 0, reports: 0, jobs: 0, services: 0, projects: 0 });
   const [members, setMembers] = useState<Row[]>([]);
   const [posts, setPosts] = useState<Row[]>([]);
   const [reports, setReports] = useState<Row[]>([]);
   const [jobs, setJobs] = useState<Row[]>([]);
+  const [services, setServices] = useState<Row[]>([]);
+  const [projects, setProjects] = useState<Row[]>([]);
 
   const load = useCallback(async () => {
     setError("");
@@ -50,24 +54,30 @@ export default function Admin() {
       return;
     }
 
-    const [u, p, r, j, memberRows, postRows, reportRows, jobRows] = await Promise.all([
+    const [u, p, r, j, s, pr, memberRows, postRows, reportRows, jobRows, serviceRows, projectRows] = await Promise.all([
       db.from("profiles").select("*", { count: "exact", head: true }),
       db.from("posts").select("*", { count: "exact", head: true }),
       db.from("reports").select("*", { count: "exact", head: true }),
       db.from("jobs").select("*", { count: "exact", head: true }),
+      db.from("services").select("*", { count: "exact", head: true }),
+      db.from("projects").select("*", { count: "exact", head: true }),
       db.from("profiles").select("id,display_name,username,account_type,is_verified,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("posts").select("id,author_id,body,created_at,visibility").order("created_at", { ascending: false }).limit(100),
       db.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at", { ascending: false }).limit(100),
       db.from("jobs").select("id,owner_id,title,organization,status,location,created_at").order("created_at", { ascending: false }).limit(100),
+      db.from("services").select("id,owner_id,title,category,status,created_at").order("created_at", { ascending: false }).limit(100),
+      db.from("projects").select("id,owner_id,title,project_type,status,created_at").order("created_at", { ascending: false }).limit(100),
     ]);
 
-    const firstError = [u, p, r, j, memberRows, postRows, reportRows, jobRows].find((x) => x.error)?.error;
+    const firstError = [u, p, r, j, s, pr, memberRows, postRows, reportRows, jobRows, serviceRows, projectRows].find((x) => x.error)?.error;
     if (firstError) setError(firstError.message);
-    setCounts({ users: u.count || 0, posts: p.count || 0, reports: r.count || 0, jobs: j.count || 0 });
+    setCounts({ users: u.count || 0, posts: p.count || 0, reports: r.count || 0, jobs: j.count || 0, services: s.count || 0, projects: pr.count || 0 });
     setMembers(memberRows.data || []);
     setPosts(postRows.data || []);
     setReports(reportRows.data || []);
     setJobs(jobRows.data || []);
+    setServices(serviceRows.data || []);
+    setProjects(projectRows.data || []);
     setChecking(false);
   }, []);
 
@@ -87,7 +97,7 @@ export default function Admin() {
     setBusy("");
   }
 
-  async function deletePost(id: string) {
+  async function updateService(id: string, status: string) {\n    setBusy(id); setError("");\n    const { error } = await createClient().from("services").update({ status }).eq("id", id);\n    if (error) setError(error.message); else await load();\n    setBusy("");\n  }\n\n  async function updateProject(id: string, status: string) {\n    setBusy(id); setError("");\n    const { error } = await createClient().from("projects").update({ status }).eq("id", id);\n    if (error) setError(error.message); else await load();\n    setBusy("");\n  }\n\n  async function deletePost(id: string) {
     if (!window.confirm("هل تريد حذف المنشور نهائيًا؟")) return;
     setBusy(id); setError("");
     const { error } = await createClient().from("posts").delete().eq("id", id);
@@ -111,7 +121,7 @@ export default function Admin() {
 
   const statCards = [
     [Users, "الأعضاء", counts.users], [FileText, "المنشورات", counts.posts],
-    [Flag, "البلاغات", counts.reports], [Briefcase, "الفرص", counts.jobs],
+    [Flag, "البلاغات", counts.reports], [Briefcase, "الفرص", counts.jobs], [Store, "الخدمات", counts.services], [Rocket, "المشاريع", counts.projects],
   ] as const;
 
   return <>
@@ -136,7 +146,7 @@ export default function Admin() {
         {busy && <p className="muted">جارٍ تنفيذ العملية...</p>}
         {tab === "overview" && <>
           <div className="admin-grid">{statCards.map(([Icon, label, value]) => <div className="stat" key={label}><Icon color="#aaa" /><div className="muted">{label}</div><strong>{value}</strong></div>)}</div>
-          <section className="card"><h3>ملخص الإدارة</h3><p className="muted">تقدر تراجع الأعضاء والمنشورات والبلاغات والفرص من الأقسام الجانبية.</p><p className="muted">المعروض حاليًا أحدث 100 سجل في كل قسم.</p></section>
+          <section className="card"><h3>ملخص الإدارة</h3><p className="muted">تقدر تراجع الأعضاء والمنشورات والبلاغات والفرص والخدمات والمشاريع من الأقسام الجانبية.</p><p className="muted">المعروض حاليًا أحدث 100 سجل في كل قسم.</p></section>
         </>}
         {tab === "members" && <section className="card"><h2>الأعضاء ({counts.users})</h2>
           {members.map((m) => <div className="trend" key={m.id}><strong>{m.display_name || "عضو جديد"}</strong><div className="muted">@{m.username || "بدون اسم مستخدم"} · {m.account_type} · {m.is_verified ? "موثّق" : "غير موثّق"}</div></div>)}
@@ -153,6 +163,14 @@ export default function Admin() {
         {tab === "jobs" && <section className="card"><h2>الفرص ({counts.jobs})</h2>
           {jobs.map((j) => <div className="trend" key={j.id}><strong>{j.title}</strong><div className="muted">{j.organization || "بدون جهة"} · {j.location || "عن بُعد/غير محدد"} · {new Date(j.created_at).toLocaleDateString("ar-EG")}</div><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><button className="btn secondary" disabled={busy === j.id} onClick={() => void updateJob(j.id, "published")}>نشر</button><button className="btn secondary" disabled={busy === j.id} onClick={() => void updateJob(j.id, "rejected")}>رفض</button><button className="btn secondary" disabled={busy === j.id} onClick={() => void updateJob(j.id, "closed")}>إغلاق</button><span className="pill">{j.status}</span></div></div>)}
           {!jobs.length && <p className="muted">لا توجد فرص.</p>}
+        </section>}
+        {tab === "services" && <section className="card"><h2>الخدمات ({counts.services})</h2>
+          {services.map((s) => <div className="trend" key={s.id}><strong>{s.title}</strong><div className="muted">{s.category} · {new Date(s.created_at).toLocaleDateString("ar-EG")}</div><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><button className="btn secondary" disabled={busy === s.id} onClick={() => void updateService(s.id, "published")}>إظهار</button><button className="btn secondary" disabled={busy === s.id} onClick={() => void updateService(s.id, "hidden")}>إخفاء</button><button className="btn secondary" disabled={busy === s.id} onClick={() => void updateService(s.id, "removed")}>إزالة</button><span className="pill">{s.status}</span></div></div>)}
+          {!services.length && <p className="muted">لا توجد خدمات.</p>}
+        </section>}
+        {tab === "projects" && <section className="card"><h2>المشاريع ({counts.projects})</h2>
+          {projects.map((p) => <div className="trend" key={p.id}><strong>{p.title}</strong><div className="muted">{p.project_type} · {new Date(p.created_at).toLocaleDateString("ar-EG")}</div><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><button className="btn secondary" disabled={busy === p.id} onClick={() => void updateProject(p.id, "published")}>نشر</button><button className="btn secondary" disabled={busy === p.id} onClick={() => void updateProject(p.id, "rejected")}>رفض</button><button className="btn secondary" disabled={busy === p.id} onClick={() => void updateProject(p.id, "completed")}>مكتمل</button><span className="pill">{p.status}</span></div></div>)}
+          {!projects.length && <p className="muted">لا توجد مشاريع.</p>}
         </section>}
       </main>
     </div>
