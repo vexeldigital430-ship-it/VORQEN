@@ -17,7 +17,7 @@ export default function NotificationsPage() {
     if (!auth.user) { window.location.href = "/login?next=/notifications"; return; }
     setUserId(auth.user.id);
     const { data, error: e } = await db.from("notifications")
-      .select("id,kind,title,body,target_url,read_at,created_at,actor_id,profiles:actor_id(display_name,username)")
+      .select("id,kind,title,body,target_url,read_at,created_at,actor_id")
       .eq("user_id", auth.user.id).order("created_at", { ascending: false }).limit(100);
     if (e) setError(e.message);
     setRows(data || []);
