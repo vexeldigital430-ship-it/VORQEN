@@ -25,7 +25,7 @@ export default function PublicProfilePage() {
       const { data: auth } = await db.auth.getUser();
       setUser(auth.user);
       const { data: p, error: profileError } = await db.from("profiles")
-        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at")
+        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at,avatar_url,cover_url")
         .eq("username", username).maybeSingle();
       if (profileError || !p) {
         setError(profileError?.message || "هذا الملف الشخصي غير موجود.");
@@ -66,9 +66,15 @@ export default function PublicProfilePage() {
 
   return <div className="shell" style={{ maxWidth: 900, paddingBottom: 60 }}>
     <header className="topbar" style={{ margin: "0 -22px 22px" }}><Link href="/" className="brand">VORQEN<span>.</span></Link><Link href="/" className="navitem"><ArrowRight size={17} /> الرئيسية</Link></header>
-    <section className="card">
+    <section className="card" style={{
+      backgroundImage: profile.cover_url ? "linear-gradient(90deg,rgba(8,8,8,.9),rgba(8,8,8,.55)),url(" + profile.cover_url + ")" : undefined,
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+    }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-        <div className="avatar" style={{ width: 76, height: 76, fontSize: 28 }}>{profile.display_name?.[0] || "V"}</div>
+        <div className="avatar" style={{ width: 76, height: 76, fontSize: 28, overflow: "hidden", border: "2px solid #777" }}>
+          {profile.avatar_url ? <img src={profile.avatar_url} alt="الصورة الشخصية" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (profile.display_name?.[0] || "V")}
+        </div>
         <div style={{ flex: 1 }}>
           <h1 style={{ margin: 0 }}>{profile.display_name}{profile.is_verified && <BadgeCheck size={18} style={{ marginRight: 6, verticalAlign: "middle" }} />}</h1>
           <div className="muted">@{profile.username} · {profile.account_type}</div>
