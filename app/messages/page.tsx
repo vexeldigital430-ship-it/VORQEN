@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search, Send, MessageCircle, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -20,6 +20,9 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [typing,setTyping]=useState(false);
+  const typingChannelRef=useRef<any>(null);
+  const typingTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
 
   async function loadInbox() {
     const { data: auth } = await db.auth.getUser();
@@ -72,6 +75,16 @@ export default function MessagesPage() {
     if (!data?.length) setError("لم يتم العثور على حساب بهذا الاسم.");
   }
 
+  function handleDraftChange(value:string){
+    setDraft(value);
+    if(!partner||!user||!typingChannelRef.current)return;
+    void typingChannelRef.current.send({type:"broadcast",event:"typing",payload:{userId:user.id,typing:true}});
+    if(typingTimerRef.current)clearTimeout(typingTimerRef.current);
+    typingTimerRef.current=setTimeout(()=>{
+      void typingChannelRef.current?.send({type:"broadcast",event:"typing",payload:{userId:user.id,typing:false}});
+    },1400);
+  }
+
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
     const body = draft.trim();
@@ -81,12 +94,13 @@ export default function MessagesPage() {
       .insert({ sender_id: user.id, recipient_id: partner.id, body })
       .select("id,sender_id,recipient_id,body,created_at,read_at").single();
     if (e2) setError(e2.message);
-    else { setMessages((old) => [...old, data as Message]); setDraft(""); void loadInbox(); }
+    else { setMessages((old) => [...old, data as Message]); setDraft(""); void typingChannelRef.current?.send({type:"broadcast",event:"typing",payload:{userId:user.id,typing:false}}); void loadInbox(); }
     setSending(false);
   }
 
   useEffect(() => {
     let channel: any = null;
+    let typingChannel: any = null;
     let cancelled = false;
 
     async function setupRealtime() {
@@ -115,13 +129,34 @@ export default function MessagesPage() {
           }
           void loadInbox();
         })
+        .on("postgres_changes", {
+          event: "UPDATE", schema: "public", table: "messages",
+          filter: "sender_id=eq." + auth.user.id,
+        }, (payload) => {
+          const updated = payload.new as Message;
+          setMessages(old=>old.map(item=>item.id===updated.id?{...item,...updated}:item));
+        })
         .subscribe();
+
+      if(partner){
+        const room=[auth.user.id,partner.id].sort().join(":");
+        typingChannel=db.channel("typing:"+room)
+          .on("broadcast",{event:"typing"},(payload)=>{
+            if(payload.payload?.userId!==auth.user.id)setTyping(!!payload.payload?.typing);
+          })
+          .subscribe();
+        typingChannelRef.current=typingChannel;
+      }
     }
 
     void setupRealtime();
     return () => {
       cancelled = true;
       if (channel) void db.removeChannel(channel);
+      if (typingChannel) void db.removeChannel(typingChannel);
+      typingChannelRef.current=null;
+      if(typingTimerRef.current)clearTimeout(typingTimerRef.current);
+      setTyping(false);
     };
   }, [db, partner?.id]);
 
@@ -151,11 +186,12 @@ export default function MessagesPage() {
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: "14px 0", display: "flex", flexDirection: "column", gap: 9, minHeight: 330 }}>
             {messages.length ? messages.map((m) => <div key={m.id} style={{ alignSelf: m.sender_id === user?.id ? "flex-start" : "flex-end", maxWidth: "82%", background: m.sender_id === user?.id ? "#292929" : "#e7e7e7", color: m.sender_id === user?.id ? "#fff" : "#111", borderRadius: 14, padding: "10px 13px" }}>
-              <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.8 }}>{m.body}</div><small style={{ opacity: 0.65 }}>{new Date(m.created_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</small>
+              <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.8 }}>{m.body}</div><small style={{ opacity: 0.65 }}>{new Date(m.created_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}{m.sender_id===user?.id?(m.read_at?" · مقروءة":" · تم الإرسال"):""}</small>
             </div>) : <p className="muted" style={{ textAlign: "center", margin: "auto" }}>ابدأ المحادثة برسالتك الأولى.</p>}
           </div>
+          {typing&&<div className="muted" style={{padding:"4px 0"}}>يكتب الآن...</div>}
           <form onSubmit={sendMessage} style={{ display: "flex", gap: 8, borderTop: "1px solid #292929", paddingTop: 12 }}>
-            <input className="field" style={{ margin: 0, flex: 1 }} maxLength={5000} placeholder="اكتب رسالتك..." value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <input className="field" style={{ margin: 0, flex: 1 }} maxLength={5000} placeholder="اكتب رسالتك..." value={draft} onChange={(e) => handleDraftChange(e.target.value)} />
             <button className="btn" disabled={sending || !draft.trim()}><Send size={17} /></button>
           </form>
         </> : <div style={{ margin: "auto", textAlign: "center" }}><MessageCircle size={38} /><h3>اختر محادثة</h3><p className="muted">أو ابحث عن عضو باسم المستخدم لبدء محادثة جديدة.</p></div>}

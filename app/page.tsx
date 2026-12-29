@@ -24,7 +24,8 @@ type Comment = Row & { id: string; body: string; created_at: string; profiles?: 
 
 const links = [
   ["الرئيسية", Home, "/"],
-  ["استكشف", Compass, "#discover"],
+  ["استكشف", Compass, "/search"],
+  ["البحث", Search, "/search"],
   ["الفيديوهات", Video, "/videos"],
   ["القصص", Plus, "/stories"],
   ["الخدمات", Briefcase, "/services"],
@@ -240,6 +241,7 @@ export default function HomePage() {
           onChange={(e) => setSearch(e.target.value)} style={{ paddingRight: 42 }} />
       </div>
       <div className="top-actions">
+        <Link href="/search" aria-label="البحث"><Search size={19} /></Link>
         <Link href="/notifications" aria-label="الإشعارات"><Bell size={19} /></Link>
         <Link href="/messages" aria-label="الرسائل"><MessageCircle size={19} /></Link>
         {user ? <><Link href="/profile" className="avatar" title="الملف الشخصي" style={{ overflow: "hidden" }}>{profile?.avatar_url ? <img src={profile.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ((profile?.display_name || user.email || "V")[0])}</Link><button className="btn secondary" onClick={signOut} title="تسجيل الخروج"><LogOut size={16} /></button></> : <Link className="btn" href="/login">دخول</Link>}
@@ -251,6 +253,7 @@ export default function HomePage() {
         {links.map(([label, Icon, href], i) => <Link key={label} href={href} className={"navitem " + (!i ? "active" : "")}><Icon size={19} />{label}</Link>)}
         <div className="section-label">مساحة العمل</div>
         <Link href="/profile" className="navitem"><UserRound size={19} />ملفي الشخصي</Link>
+        <Link href="/settings" className="navitem"><Settings size={19} />إعدادات الحساب</Link>
         <Link href="/admin" className="navitem"><Settings size={19} />لوحة الإدارة</Link>
       </aside>
 

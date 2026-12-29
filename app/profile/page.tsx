@@ -17,6 +17,9 @@ type Profile = {
   is_verified: boolean;
   avatar_url: string | null;
   cover_url: string | null;
+  pronouns: string | null; category: string | null; contact_email: string | null; contact_phone: string | null;
+  social_links: Record<string, string> | null;
+  pinned_post_id: string | null;
 };
 
 const accountTypes = [
@@ -31,7 +34,7 @@ export default function ProfilePage() {
   const db = useMemo(() => createClient(), []);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [form, setForm] = useState({ display_name: "", username: "", bio: "", city: "", field: "", website: "", account_type: "personal" });
+  const [form, setForm] = useState({ display_name: "", username: "", bio: "", city: "", field: "", website: "", account_type: "personal", pronouns: "", category: "", contact_email: "", contact_phone: "", instagram: "", tiktok: "", youtube: "", pinned_post_id: "" });
   const [posts, setPosts] = useState<any[]>([]);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -46,7 +49,7 @@ export default function ProfilePage() {
       if (!auth.user) { window.location.href = "/login?next=/profile"; return; }
       setUser(auth.user);
       const [{ data: p, error: profileError }, { data: ownPosts }] = await Promise.all([
-        db.from("profiles").select("id,display_name,username,bio,city,field,website,account_type,is_verified,avatar_url,cover_url").eq("id", auth.user.id).maybeSingle(),
+        db.from("profiles").select("id,display_name,username,bio,city,field,website,account_type,is_verified,avatar_url,cover_url,pronouns,category,contact_email,contact_phone,social_links,pinned_post_id").eq("id", auth.user.id).maybeSingle(),
         db.from("posts").select("id,body,created_at").eq("author_id", auth.user.id).order("created_at", { ascending: false }).limit(20),
       ]);
       if (profileError) setError(profileError.message);
@@ -60,6 +63,8 @@ export default function ProfilePage() {
           field: p.field || "",
           website: p.website || "",
           account_type: p.account_type || "personal",
+          pronouns: p.pronouns || "", category: p.category || "", contact_email: p.contact_email || "", contact_phone: p.contact_phone || "",
+          instagram: p.social_links?.instagram || "", tiktok: p.social_links?.tiktok || "", youtube: p.social_links?.youtube || "", pinned_post_id: p.pinned_post_id || "",
         });
       }
       setPosts(ownPosts || []);
@@ -111,9 +116,13 @@ export default function ProfilePage() {
         field: form.field.trim() || null,
         website: form.website.trim() || null,
         account_type: form.account_type,
+        pronouns: form.pronouns.trim() || null, category: form.category.trim() || null,
+        contact_email: form.contact_email.trim() || null, contact_phone: form.contact_phone.trim() || null,
+        social_links: { instagram: form.instagram.trim(), tiktok: form.tiktok.trim(), youtube: form.youtube.trim() },
+        pinned_post_id: form.pinned_post_id || null,
         ...mediaUpdates,
         updated_at: new Date().toISOString(),
-      }).eq("id", user.id).select("id,display_name,username,bio,city,field,website,account_type,is_verified,avatar_url,cover_url").single();
+      }).eq("id", user.id).select("id,display_name,username,bio,city,field,website,account_type,is_verified,avatar_url,cover_url,pronouns,category,contact_email,contact_phone,social_links,pinned_post_id").single();
       if (updateError) throw new Error("تعذر حفظ الملف الشخصي: " + updateError.message);
       setProfile(data as Profile);
       setAvatarFile(null);
@@ -173,6 +182,21 @@ export default function ProfilePage() {
             {accountTypes.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </div>
+      </div>
+      <h3 style={{marginTop:22}}>المنشور المثبّت</h3>
+      <select className="field" value={form.pinned_post_id} onChange={e=>change("pinned_post_id",e.target.value)}>
+        <option value="">بدون منشور مثبّت</option>
+        {posts.map(post=><option key={post.id} value={post.id}>{(post.body || "منشور وسائط").slice(0,80)}</option>)}
+      </select>
+      <h3 style={{marginTop:22}}>تفاصيل إضافية ووسائل التواصل</h3>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+        <div><label>الضمائر (اختياري)</label><input className="field" maxLength={40} value={form.pronouns} onChange={e=>change("pronouns",e.target.value)} placeholder="مثال: هو / هي"/></div>
+        <div><label>التصنيف أو التخصص</label><input className="field" maxLength={80} value={form.category} onChange={e=>change("category",e.target.value)} placeholder="صانع محتوى، مصمم، متجر..."/></div>
+        <div><label>بريد التواصل</label><input className="field" type="email" maxLength={254} value={form.contact_email} onChange={e=>change("contact_email",e.target.value)}/></div>
+        <div><label>رقم التواصل</label><input className="field" type="tel" maxLength={30} value={form.contact_phone} onChange={e=>change("contact_phone",e.target.value)}/></div>
+        <div><label>رابط Instagram</label><input className="field" type="url" placeholder="https://" value={form.instagram} onChange={e=>change("instagram",e.target.value)}/></div>
+        <div><label>رابط TikTok</label><input className="field" type="url" placeholder="https://" value={form.tiktok} onChange={e=>change("tiktok",e.target.value)}/></div>
+        <div><label>رابط YouTube</label><input className="field" type="url" placeholder="https://" value={form.youtube} onChange={e=>change("youtube",e.target.value)}/></div>
       </div>
       {error && <p role="alert" style={{ color: "#ffb5b5" }}>{error}</p>}
       {message && <p role="status" style={{ color: "#d7d7d7" }}>{message}</p>}
