@@ -291,7 +291,9 @@ export default function HomePage() {
         {loading ? <div className="card">جارٍ تحميل المنشورات...</div> : visiblePosts.length ? visiblePosts.map((p) => (
           <article className="card" key={p.id}>
             <div className="post-head">
-              <div className="avatar">{p.profiles?.display_name?.[0] || "V"}</div>
+              <div className="avatar" style={{ overflow: "hidden" }}>
+                {p.profiles?.avatar_url ? <img src={p.profiles.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (p.profiles?.display_name?.[0] || "V")}
+              </div>
               <div className="post-meta">
                 {p.profiles?.username ? <Link href={"/u/" + encodeURIComponent(p.profiles.username)}><strong>{p.profiles?.display_name || "عضو فوركين"}</strong></Link> : <strong>{p.profiles?.display_name || "عضو فوركين"}</strong>}
                 <div className="muted">{p.profiles?.username ? "@" + p.profiles.username + " · " : ""}{new Date(p.created_at).toLocaleString("ar-EG")}</div>
