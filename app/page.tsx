@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Home, Compass, Briefcase, GraduationCap, Users, MessageCircle, Bell,
   Bookmark, Plus, Search, Heart, MessageSquare, Share2, Grid3X3, Settings,
-  Video, HandHeart, Send, LogOut, UserRound, RefreshCw, Rocket,
+  Video, HandHeart, Send, LogOut, UserRound, RefreshCw, Rocket, Flag,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -172,6 +172,20 @@ export default function HomePage() {
     setBusy(null);
   }
 
+  async function reportPost(post: Post) {
+    if (!user) { window.location.href = "/login"; return; }
+    const reason = window.prompt("ما سبب الإبلاغ عن هذا المنشور؟");
+    if (!reason?.trim()) return;
+    const { error: reportError } = await db.from("reports").insert({
+      reporter_id: user.id,
+      target_type: "post",
+      target_id: post.id,
+      reason: reason.trim().slice(0, 120),
+    });
+    if (reportError) setError("تعذر إرسال البلاغ: " + reportError.message);
+    else setError("تم إرسال البلاغ للإدارة لمراجعته.");
+  }
+
   async function showComments(postId: string) {
     if (openComments === postId) { setOpenComments(null); return; }
     setOpenComments(postId);
@@ -303,6 +317,7 @@ export default function HomePage() {
                 <Bookmark size={16} fill={saved.includes(p.id) ? "currentColor" : "none"} style={{ verticalAlign: "middle" }} /> {saved.includes(p.id) ? "محفوظ" : "حفظ"}
               </button>
               <button className="btn secondary" onClick={() => { void navigator.clipboard?.writeText(window.location.origin + "/?post=" + p.id); }}><Share2 size={16} style={{ verticalAlign: "middle" }} /> مشاركة</button>
+              <button className="btn secondary" onClick={() => void reportPost(p)}><Flag size={16} style={{ verticalAlign: "middle" }} /> إبلاغ</button>
             </div>
             {openComments === p.id && <section style={{ marginTop: 15, borderTop: "1px solid #292929", paddingTop: 14 }}>
               <strong>التعليقات</strong>
