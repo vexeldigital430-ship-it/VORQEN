@@ -299,6 +299,15 @@ begin
   return new;
 end;
 $$;
+create or replace function private.notify_new_message()
+returns trigger language plpgsql security definer set search_path = '' as $
+begin
+  insert into public.notifications(user_id,actor_id,kind,title,body,target_url)
+  values(new.recipient_id,new.sender_id,'new_message','رسالة جديدة',left(new.body,160),'/messages');
+  return new;
+end;
+$;
+
 create or replace function private.notify_post_comment()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare post_owner uuid;
@@ -317,6 +326,7 @@ revoke all on function private.notify_new_follow() from public,anon,authenticate
 revoke all on function private.notify_follow_request() from public,anon,authenticated;
 revoke all on function private.notify_post_reaction() from public,anon,authenticated;
 revoke all on function private.notify_post_comment() from public,anon,authenticated;
+revoke all on function private.notify_new_message() from public,anon,authenticated;
 
 drop trigger if exists trg_notify_story_reply on public.story_replies;
 create trigger trg_notify_story_reply after insert on public.story_replies for each row execute function private.notify_story_reply();
@@ -328,3 +338,6 @@ drop trigger if exists trg_notify_post_reaction on public.reactions;
 create trigger trg_notify_post_reaction after insert on public.reactions for each row execute function private.notify_post_reaction();
 drop trigger if exists trg_notify_post_comment on public.comments;
 create trigger trg_notify_post_comment after insert on public.comments for each row execute function private.notify_post_comment();
+
+drop trigger if exists trg_notify_new_message on public.messages;
+create trigger trg_notify_new_message after insert on public.messages for each row execute function private.notify_new_message();
