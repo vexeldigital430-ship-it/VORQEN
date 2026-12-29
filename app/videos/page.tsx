@@ -147,6 +147,7 @@ export default function VideosPage() {
     };
     void persist();
     const timer=window.setInterval(()=>{
+      if(videoRefs.current[post.id]?.paused)return;
       watched+=1;secondsSinceSave+=1;
       if(secondsSinceSave>=5){secondsSinceSave=0;void persist();}
     },1000);
@@ -181,7 +182,7 @@ export default function VideosPage() {
         if (!media?.url) return null;
         const name = post.profiles?.display_name || "عضو VORQEN";
         return <section key={post.id} style={{ height: "100dvh", width: "100%", position: "relative", scrollSnapAlign: "start", background: "#080808", display: "grid", placeItems: "center" }}>
-          <video ref={el=>{videoRefs.current[post.id]=el;}} src={media.url} autoPlay={index === active} loop={false} muted={muted} playsInline controls={false} onEnded={()=>void markVideoCompleted(post.id)} onClick={e => { const v=e.currentTarget; if(v.paused) void v.play(); else v.pause(); }} style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}/>
+          <video ref={el=>{videoRefs.current[post.id]=el;}} src={media.url} autoPlay={index === active} loop={false} muted={muted} playsInline controls={false} onEnded={e=>{void markVideoCompleted(post.id);e.currentTarget.currentTime=0;void e.currentTarget.play().catch(()=>undefined);}} onClick={e => { const v=e.currentTarget; if(v.paused) void v.play(); else v.pause(); }} style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}/>
           <div style={{ position: "absolute", right: 14, bottom: 34, left: 90, textShadow: "0 1px 8px #000", pointerEvents: "none" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 10 }}>
               <Link href={post.profiles?.username ? "/u/"+encodeURIComponent(post.profiles.username) : "/profile"} style={{ display: "flex", alignItems: "center", gap: 9, color: "white", textDecoration: "none", pointerEvents: "auto" }}>
