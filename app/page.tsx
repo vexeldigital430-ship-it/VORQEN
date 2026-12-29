@@ -242,7 +242,7 @@ export default function HomePage() {
       <div className="top-actions">
         <Link href="/notifications" aria-label="الإشعارات"><Bell size={19} /></Link>
         <Link href="/messages" aria-label="الرسائل"><MessageCircle size={19} /></Link>
-        {user ? <><Link href="/profile" className="avatar" title="الملف الشخصي">{(profile?.display_name || user.email || "V")[0]}</Link><button className="btn secondary" onClick={signOut} title="تسجيل الخروج"><LogOut size={16} /></button></> : <Link className="btn" href="/login">دخول</Link>}
+        {user ? <><Link href="/profile" className="avatar" title="الملف الشخصي" style={{ overflow: "hidden" }}>{profile?.avatar_url ? <img src={profile.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ((profile?.display_name || user.email || "V")[0])}</Link><button className="btn secondary" onClick={signOut} title="تسجيل الخروج"><LogOut size={16} /></button></> : <Link className="btn" href="/login">دخول</Link>}
       </div>
     </header>
 
