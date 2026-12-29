@@ -140,10 +140,10 @@ export default function VideosPage() {
     let disposed=false;
     const persist=async()=>{
       if(disposed)return;
-      await db.from("post_views").upsert(
-        {post_id:post.id,viewer_id:user.id,watched_seconds:watched,completed:false},
-        {onConflict:"post_id,viewer_id"}
-      );
+      const {error:insertError}=await db.from("post_views").insert({post_id:post.id,viewer_id:user.id});
+      if(insertError && insertError.code!=="23505")setError("تعذر تسجيل المشاهدة: "+insertError.message);
+      const {error:updateError}=await db.from("post_views").update({watched_seconds:watched}).eq("post_id",post.id).eq("viewer_id",user.id);
+      if(updateError)setError("تعذر تحديث مدة المشاهدة: "+updateError.message);
     };
     void persist();
     const timer=window.setInterval(()=>{
@@ -153,10 +153,10 @@ export default function VideosPage() {
     return ()=>{
       window.clearInterval(timer);
       disposed=true;
-      void db.from("post_views").upsert(
-        {post_id:post.id,viewer_id:user.id,watched_seconds:watched,completed:false},
-        {onConflict:"post_id,viewer_id"}
-      );
+      void db.from("post_views").insert({post_id:post.id,viewer_id:user.id}).then(async({error:insertError})=>{
+        if(insertError && insertError.code!=="23505")return;
+        await db.from("post_views").update({watched_seconds:watched}).eq("post_id",post.id).eq("viewer_id",user.id);
+      });
     };
   },[active,visible,user,db]);
 
