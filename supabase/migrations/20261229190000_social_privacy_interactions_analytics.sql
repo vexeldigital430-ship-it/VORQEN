@@ -300,7 +300,7 @@ begin
 end;
 $$;
 create or replace function private.apply_accepted_follow_request()
-returns trigger language plpgsql security definer set search_path = '' as $
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.status='accepted' and old.status is distinct from 'accepted' then
     insert into public.follows(follower_id,following_id)
@@ -312,7 +312,7 @@ end;
 $$;
 
 create or replace function private.notify_new_message()
-returns trigger language plpgsql security definer set search_path = '' as $
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.notifications(user_id,actor_id,kind,title,body,target_url)
   values(new.recipient_id,new.sender_id,'new_message','رسالة جديدة',left(new.body,160),'/messages');
