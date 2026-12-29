@@ -19,8 +19,8 @@ export default function ServicesPage() {
   async function load() {
     const { data: auth } = await db.auth.getUser();
     setUser(auth.user);
-    let request = db.from("services").select("id,owner_id,title,description,category,price,negotiable,delivery_days,status,created_at,profiles(display_name,username,is_verified)").eq("status", "published");
-    if (auth.user) request = db.from("services").select("id,owner_id,title,description,category,price,negotiable,delivery_days,status,created_at,profiles(display_name,username,is_verified)").or("status.eq.published,owner_id.eq." + auth.user.id);
+    let request = db.from("services").select("id,owner_id,title,description,category,price,negotiable,delivery_days,status,created_at,profiles!services_owner_id_fkey(display_name,username,is_verified)").eq("status", "published");
+    if (auth.user) request = db.from("services").select("id,owner_id,title,description,category,price,negotiable,delivery_days,status,created_at,profiles!services_owner_id_fkey(display_name,username,is_verified)").or("status.eq.published,owner_id.eq." + auth.user.id);
     const { data, error: e } = await request.order("created_at", { ascending: false }).limit(100);
     if (e) setError(e.message);
     setItems(data || []);
