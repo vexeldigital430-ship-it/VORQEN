@@ -190,7 +190,7 @@ export default function HomePage() {
     setBusy(post.id);
     const { data, error: commentError } = await db.from("comments")
       .insert({ post_id: post.id, author_id: user.id, body })
-      .select("id,body,created_at,author_id,profiles(display_name,username)")
+      .select("id,body,created_at,author_id,profiles!comments_author_id_fkey(display_name,username)")
       .single();
     if (commentError) setError("تعذر إضافة التعليق: " + commentError.message);
     else {
