@@ -26,7 +26,10 @@ export default function ResetPasswordPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 8) { setError("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z\\d]).{8,}$/.test(password)) {
+      setError("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، وحرف كبير وصغير ورقم ورمز.");
+      return;
+    }
     if (password !== confirm) { setError("كلمتا المرور غير متطابقتين."); return; }
     setBusy(true); setError(""); setMessage("");
     const { error: updateError } = await db.auth.updateUser({ password });
@@ -43,7 +46,7 @@ export default function ResetPasswordPage() {
     <h2>تعيين كلمة مرور جديدة</h2>
     {!ready ? <p className="muted">افتح رابط الاستعادة الذي وصلك على بريدك الإلكتروني، ثم ارجع لهذه الصفحة.</p> : <>
       <label>كلمة المرور الجديدة</label>
-      <input className="field" type="password" minLength={8} required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <input className="field" type="password" minLength={8} required pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}" title="8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <label>تأكيد كلمة المرور</label>
       <input className="field" type="password" minLength={8} required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       {error && <p role="alert" style={{ color: "#ffb5b5" }}>{error}</p>}
