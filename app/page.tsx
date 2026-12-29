@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Home, Compass, Briefcase, GraduationCap, Users, MessageCircle, Bell,
   Bookmark, Plus, Search, Heart, MessageSquare, Share2, Grid3X3, Settings,
-  Video, HandHeart, Send, LogOut, UserRound, RefreshCw,
+  Video, HandHeart, Send, LogOut, UserRound, RefreshCw, Rocket,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -27,6 +27,7 @@ const links = [
   ["الفيديوهات", Video, "#videos"],
   ["الخدمات", Briefcase, "/services"],
   ["الفرص", Grid3X3, "/jobs"],
+  ["المشاريع", Rocket, "/projects"],
   ["التعليم", GraduationCap, "#learn"],
   ["المجتمعات", Users, "#communities"],
   ["المساعدات", HandHeart, "#help"],
@@ -267,9 +268,7 @@ export default function HomePage() {
 
       <aside className="rightcol">
         <div className="card"><div className="right-title">اكتشف فوركين</div>
-          {[["فرص جديدة", "تابع أحدث الوظائف والتدريبات"], ["مشاريع واعدة", "اعثر على شريك لفكرتك"], ["تعلّم مهارة", "ابدأ رحلة تطويرك"]].map((x) =>
-            <div className="trend" key={x[0]}><strong>{x[0]}</strong><div className="muted">{x[1]}</div></div>
-          )}
+          <Link href="/jobs" className="trend"><strong>فرص جديدة</strong><div className="muted">تابع أحدث الوظائف والتدريبات</div></Link><Link href="/projects" className="trend"><strong>مشاريع واعدة</strong><div className="muted">اعثر على شريك لفكرتك</div></Link><Link href="/services" className="trend"><strong>خدمات المجتمع</strong><div className="muted">اعرض خدمتك أو اطلب ما تحتاجه</div></Link>
         </div>
         <div className="card" style={{ marginTop: 15 }}><div className="right-title">عن VORQEN</div>
           <p className="muted" style={{ lineHeight: 2 }}>مجتمع يجمع الناس والفرص والأفكار والخدمات في مكان واحد.</p><div className="muted">© 2026 VORQEN</div>
