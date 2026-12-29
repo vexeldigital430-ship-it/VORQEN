@@ -25,7 +25,7 @@ type Comment = Row & { id: string; body: string; created_at: string; profiles?: 
 const links = [
   ["الرئيسية", Home, "/"],
   ["استكشف", Compass, "#discover"],
-  ["الفيديوهات", Video, "#videos"],
+  ["الفيديوهات", Video, "/videos"],
   ["القصص", Plus, "/stories"],
   ["الخدمات", Briefcase, "/services"],
   ["الفرص", Grid3X3, "/jobs"],
@@ -250,12 +250,13 @@ export default function HomePage() {
       <aside className="side">
         {links.map(([label, Icon, href], i) => <Link key={label} href={href} className={"navitem " + (!i ? "active" : "")}><Icon size={19} />{label}</Link>)}
         <div className="section-label">مساحة العمل</div>
+        <Link href="/create" className="navitem"><Plus size={19} />إنشاء محتوى</Link>
         <Link href="/profile" className="navitem"><UserRound size={19} />ملفي الشخصي</Link>
         <Link href="/admin" className="navitem"><Settings size={19} />لوحة الإدارة</Link>
       </aside>
 
       <main className="feed">
-        <section className="card"><Link href="/stories" className="stories" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none", color: "inherit" }}><div><strong>قصص المجتمع</strong><div className="muted" style={{ marginTop: 5 }}>شارك صورة أو فيديو يختفي بعد 24 ساعة</div></div><span className="btn secondary"><Plus size={16} /> أضف قصة</span></Link></section>
+        <section className="card"><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><Link href="/stories" className="stories" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none", color: "inherit", flex: 1 }}><div><strong>قصص المجتمع</strong><div className="muted" style={{ marginTop: 5 }}>شاهد القصص وشارك لحظاتك</div></div></Link><Link href="/create/story" className="btn secondary"><Plus size={16} /> أضف قصة</Link><Link href="/create/video" className="btn secondary"><Video size={16} /> أنشئ فيديو</Link></div></section>
 
         <section className="card">
           <div className="composer">
@@ -348,6 +349,6 @@ export default function HomePage() {
         </div>
       </aside>
     </div></div>
-    <nav className="mobile-menu">{[Home, Compass, Plus, MessageCircle, Users].map((Icon, i) => <Link href={i === 0 ? "/" : i === 2 ? "/profile" : "#"} key={i}><Icon /></Link>)}</nav>
+    <nav className="mobile-menu">{[Home, Compass, Plus, MessageCircle, Users].map((Icon, i) => <Link href={i === 0 ? "/" : i === 2 ? "/create" : "#"} key={i}><Icon /></Link>)}</nav>
   </>;
 }
