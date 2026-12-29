@@ -68,13 +68,17 @@ export default function SettingsPage() {
   }
   async function decideRequest(id:string,accept:boolean){
     if(!user||busy)return;setBusy(true);setError("");
-    const {error:e2}=await db.from("follow_requests").update({status:accept?"accepted":"rejected",updated_at:new Date().toISOString()}).eq("requester_id",id).eq("target_id",user.id);
-    if(e2)setError(e2.message);
-    else if(accept){
+    let actionError:any=null;
+    if(accept){
       const {error:followError}=await db.from("follows").upsert({follower_id:id,following_id:user.id},{onConflict:"follower_id,following_id",ignoreDuplicates:true});
-      if(followError)setError(followError.message);
+      actionError=followError;
     }
-    if(!e2)setRequests(old=>old.filter(x=>x.requester_id!==id));
+    if(!actionError){
+      const {error:requestError}=await db.from("follow_requests").update({status:accept?"accepted":"rejected",updated_at:new Date().toISOString()}).eq("requester_id",id).eq("target_id",user.id);
+      actionError=requestError;
+    }
+    if(actionError)setError(actionError.message);
+    else setRequests(old=>old.filter(x=>x.requester_id!==id));
     setBusy(false);
   }
 
