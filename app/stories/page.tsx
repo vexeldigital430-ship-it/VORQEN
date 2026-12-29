@@ -81,7 +81,12 @@ export default function StoriesPage() {
     }
   }
 
-  async function recordView(story: Story) {\n    if (!user || story.user_id === user.id) return;\n    await db.from("story_views").upsert({ story_id: story.id, viewer_id: user.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });\n  }\n\n  async function removeStory(story: Story) {
+  async function recordView(story: Story) {
+    if (!user || story.user_id === user.id) return;
+    await db.from("story_views").upsert({ story_id: story.id, viewer_id: user.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });
+  }
+
+  async function removeStory(story: Story) {
     if (!user || story.user_id !== user.id) return;
     const { error: deleteError } = await db.from("stories").delete().eq("id", story.id).eq("user_id", user.id);
     if (deleteError) { setError("تعذر حذف القصة: " + deleteError.message); return; }
@@ -125,7 +130,8 @@ export default function StoriesPage() {
                 {story.profiles?.username && <span style={{ color: "#888", marginRight: 6 }}>@{story.profiles.username}</span>}
                 {story.caption && <p style={{ color: "#ddd", margin: "8px 0" }}>{story.caption}</p>}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#888", fontSize: 12 }}>
-                  <span><Clock3 size={13} style={{ verticalAlign: "middle" }} /> تنتهي {new Date(story.expires_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>\n                  {user?.id === story.user_id && <span style={{ color: "#aaa" }}>المشاهدات: {story.story_views?.[0]?.count ?? 0}</span>}
+                  <span><Clock3 size={13} style={{ verticalAlign: "middle" }} /> تنتهي {new Date(story.expires_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>
+                  {user?.id === story.user_id && <span style={{ color: "#aaa" }}>المشاهدات: {story.story_views?.[0]?.count ?? 0}</span>}
                   {user?.id === story.user_id && <button onClick={() => void removeStory(story)} aria-label="حذف قصتي" style={{ background: "transparent", color: "#aaa", border: 0, cursor: "pointer" }}><Trash2 size={16} /></button>}
                 </div>
               </div>
