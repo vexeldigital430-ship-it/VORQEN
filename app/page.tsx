@@ -18,6 +18,7 @@ type Post = Row & {
   profiles?: { display_name?: string; username?: string | null; avatar_url?: string | null; is_verified?: boolean } | null;
   reactions?: { count: number }[];
   comments?: { count: number }[];
+  media?: { url?: string; path?: string; mimeType?: string; name?: string }[];
 };
 type Comment = Row & { id: string; body: string; created_at: string; profiles?: { display_name?: string } | null };
 
@@ -40,6 +41,8 @@ export default function HomePage() {
   const db = useMemo(() => createClient(), []);
   const [posts, setPosts] = useState<Post[]>([]);
   const [text, setText] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<{ url: string; type: string; name: string }[]>([]);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [myReactions, setMyReactions] = useState<Record<string, string>>({});
@@ -80,7 +83,7 @@ export default function HomePage() {
     }
     const { data, error: feedError } = await db
       .from("posts")
-      .select("id,body,created_at,author_id,profiles(display_name,username,avatar_url,is_verified),reactions(count),comments(count)")
+      .select("id,body,media,post_type,created_at,author_id,profiles(display_name,username,avatar_url,is_verified),reactions(count),comments(count)")
       .order("created_at", { ascending: false })
       .limit(40);
     if (feedError) setError("تعذر تحميل المنشورات: " + feedError.message);
@@ -90,20 +93,47 @@ export default function HomePage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    const next = selectedFiles.map((file) => ({ url: URL.createObjectURL(file), type: file.type, name: file.name }));
+    setPreviews(next);
+    return () => next.forEach((item) => URL.revokeObjectURL(item.url));
+  }, [selectedFiles]);
+
   async function publish() {
     if (!user) { window.location.href = "/login"; return; }
-    if (!text.trim() || publishing) return;
+    if ((!text.trim() && !selectedFiles.length) || publishing) return;
     setPublishing(true);
     setError("");
-    const { error: insertError } = await db.from("posts").insert({
-      author_id: user.id,
-      body: text.trim(),
-      post_type: "general",
-      visibility: "public",
-    });
-    if (insertError) setError("لم يتم نشر المنشور: " + insertError.message);
-    else { setText(""); await load(); }
-    setPublishing(false);
+    const uploaded: { url: string; path: string; mimeType: string; name: string }[] = [];
+    try {
+      for (const file of selectedFiles) {
+        const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm"];
+        if (!allowed.includes(file.type)) throw new Error("نوع الملف غير مدعوم: " + file.name);
+        if (file.size > 50 * 1024 * 1024) throw new Error("حجم الملف أكبر من 50 ميجابايت: " + file.name);
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+        const path = user.id + "/" + crypto.randomUUID() + "-" + safeName;
+        const { error: uploadError } = await db.storage.from("post-media").upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw new Error("تعذر رفع " + file.name + ": " + uploadError.message);
+        const { data: publicData } = db.storage.from("post-media").getPublicUrl(path);
+        uploaded.push({ url: publicData.publicUrl, path, mimeType: file.type, name: file.name });
+      }
+      const postType = uploaded.some((item) => item.mimeType.startsWith("video/")) ? "video" : uploaded.length ? "image" : "general";
+      const { error: insertError } = await db.from("posts").insert({
+        author_id: user.id,
+        body: text.trim(),
+        media: uploaded,
+        post_type: postType,
+        visibility: "public",
+      });
+      if (insertError) throw new Error("تم رفع الوسائط لكن تعذر حفظ المنشور: " + insertError.message);
+      setText("");
+      setSelectedFiles([]);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ أثناء نشر المنشور.");
+    } finally {
+      setPublishing(false);
+    }
   }
 
   async function toggleReaction(post: Post) {
@@ -224,11 +254,22 @@ export default function HomePage() {
               style={{ flex: 1, resize: "vertical", minWidth: 0, background: "#1a1a1a", border: "1px solid #303030", borderRadius: 16, padding: 13, color: "white", outline: "none" }} />
             <button className="btn" onClick={publish} disabled={publishing || !text.trim()}>{publishing ? "جارٍ النشر..." : "نشر"}</button>
           </div>
-          <div style={{ display: "flex", gap: 18, marginTop: 14, color: "#aaa", fontSize: 13, flexWrap: "wrap" }}>
-            <span><Plus size={15} style={{ verticalAlign: "middle" }} /> صورة (قريبًا)</span>
-            <span><Video size={15} style={{ verticalAlign: "middle" }} /> فيديو (قريبًا)</span>
+          <div style={{ display: "flex", gap: 12, marginTop: 14, color: "#aaa", fontSize: 13, flexWrap: "wrap", alignItems: "center" }}>
+            <label className="btn secondary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <Plus size={15} /> إضافة صور أو فيديو
+              <input aria-label="اختيار صور أو فيديو" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" multiple
+                onChange={(e) => setSelectedFiles(Array.from(e.target.files || []).slice(0, 5))}
+                style={{ display: "none" }} />
+            </label>
+            <span className="muted">حتى 5 ملفات، 50 ميجابايت للملف</span>
             <span><Briefcase size={15} style={{ verticalAlign: "middle" }} /> فرصة</span>
           </div>
+          {!!previews.length && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 10, marginTop: 14 }}>
+            {previews.map((item, i) => <div key={item.url} style={{ position: "relative", minWidth: 0 }}>
+              {item.type.startsWith("video/") ? <video src={item.url} controls style={{ width: "100%", maxHeight: 150, borderRadius: 12, background: "#000" }} /> : <img src={item.url} alt={item.name} style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 12 }} />}
+              <button type="button" className="btn secondary" onClick={() => setSelectedFiles((old) => old.filter((_, index) => index !== i))} style={{ marginTop: 5, width: "100%" }}>إزالة</button>
+            </div>)}
+          </div>}
         </section>
 
         <div className="card" style={{ display: "flex", gap: 8 }}>
@@ -247,6 +288,13 @@ export default function HomePage() {
               {p.profiles?.is_verified && <span className="pill">موثّق</span>}
             </div>
             {p.body && <p className="post-body" style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>}
+            {!!p.media?.length && <div style={{ display: "grid", gap: 10, margin: "14px 0" }}>
+              {p.media.map((item, index) => item.mimeType?.startsWith("video/") ? (
+                <video key={item.path || index} src={item.url} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: 520, borderRadius: 14, background: "#000" }} />
+              ) : (
+                <img key={item.path || index} src={item.url} alt={item.name || "وسائط المنشور"} loading="lazy" style={{ width: "100%", maxHeight: 520, objectFit: "contain", borderRadius: 14, background: "#080808" }} />
+              ))}
+            </div>}
             <div className="post-actions" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <button className="btn secondary" disabled={busy === p.id} onClick={() => void toggleReaction(p)} style={{ color: myReactions[p.id] ? "#fff" : "#aaa", borderColor: myReactions[p.id] ? "#777" : "#333" }}>
                 <Heart size={16} fill={myReactions[p.id] ? "currentColor" : "none"} style={{ verticalAlign: "middle" }} /> {myReactions[p.id] ? "أعجبني" : "إعجاب"} · {p.reactions?.[0]?.count || 0}
