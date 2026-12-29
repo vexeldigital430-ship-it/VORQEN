@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Heart, MessageCircle, Bookmark, Share2, Plus, Volume2, VolumeX } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -28,6 +28,7 @@ export default function VideosPage() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
   const load = useCallback(async () => {
     setError("");
@@ -120,7 +121,50 @@ export default function VideosPage() {
     setBusy("");
   }
 
-  const visible = posts.filter(p => p.media?.some(m => m.mimeType?.startsWith("video/") && m.url));
+  const visible = useMemo(() => posts.filter(p => p.media?.some(m => m.mimeType?.startsWith("video/") && m.url)), [posts]);
+
+  useEffect(() => {
+    visible.forEach((post,index)=>{
+      const element=videoRefs.current[post.id];
+      if(!element)return;
+      if(index===active){void element.play().catch(()=>undefined);}
+      else element.pause();
+    });
+  },[active,visible]);
+
+  useEffect(() => {
+    const post=visible[active];
+    if(!post||!user||post.author_id===user.id)return;
+    let watched=0;
+    let secondsSinceSave=0;
+    let disposed=false;
+    const persist=async()=>{
+      if(disposed)return;
+      await db.from("post_views").upsert(
+        {post_id:post.id,viewer_id:user.id,watched_seconds:watched,completed:false},
+        {onConflict:"post_id,viewer_id"}
+      );
+    };
+    void persist();
+    const timer=window.setInterval(()=>{
+      watched+=1;secondsSinceSave+=1;
+      if(secondsSinceSave>=5){secondsSinceSave=0;void persist();}
+    },1000);
+    return ()=>{
+      window.clearInterval(timer);
+      disposed=true;
+      void db.from("post_views").upsert(
+        {post_id:post.id,viewer_id:user.id,watched_seconds:watched,completed:false},
+        {onConflict:"post_id,viewer_id"}
+      );
+    };
+  },[active,visible,user,db]);
+
+  async function markVideoCompleted(postId:string){
+    if(!user)return;
+    const {error:e}=await db.from("post_views").update({completed:true}).eq("post_id",postId).eq("viewer_id",user.id);
+    if(e)setError("تعذر حفظ إكمال المشاهدة: "+e.message);
+  }
 
   return <main dir="rtl" style={{ height: "100dvh", overflow: "hidden", background: "#000", color: "#fff" }}>
     <header style={{ position: "fixed", zIndex: 20, top: 0, right: 0, left: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", background: "linear-gradient(#0009,transparent)" }}>
@@ -137,7 +181,7 @@ export default function VideosPage() {
         if (!media?.url) return null;
         const name = post.profiles?.display_name || "عضو VORQEN";
         return <section key={post.id} style={{ height: "100dvh", width: "100%", position: "relative", scrollSnapAlign: "start", background: "#080808", display: "grid", placeItems: "center" }}>
-          <video src={media.url} autoPlay={index === active} loop muted={muted} playsInline controls={false} onClick={e => { const v=e.currentTarget; if(v.paused) void v.play(); else v.pause(); }} style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}/>
+          <video ref={el=>{videoRefs.current[post.id]=el;}} src={media.url} autoPlay={index === active} loop={false} muted={muted} playsInline controls={false} onEnded={()=>void markVideoCompleted(post.id)} onClick={e => { const v=e.currentTarget; if(v.paused) void v.play(); else v.pause(); }} style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}/>
           <div style={{ position: "absolute", right: 14, bottom: 34, left: 90, textShadow: "0 1px 8px #000", pointerEvents: "none" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 10 }}>
               <Link href={post.profiles?.username ? "/u/"+encodeURIComponent(post.profiles.username) : "/profile"} style={{ display: "flex", alignItems: "center", gap: 9, color: "white", textDecoration: "none", pointerEvents: "auto" }}>
