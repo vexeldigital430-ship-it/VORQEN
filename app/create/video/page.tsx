@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowRight, Clapperboard, Upload, X, Play } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-const MAX_SIZE = 200 * 1024 * 1024;
-const allowed = ["video/mp4", "video/webm", "video/quicktime"];
+const MAX_SIZE = 50 * 1024 * 1024;
+const allowed = ["video/mp4", "video/webm"];
 
 export default function CreateVideoPage() {
   const db = useMemo(() => createClient(), []);
@@ -32,7 +32,7 @@ export default function CreateVideoPage() {
   function choose(next: File | null) {
     setError(""); setSuccess("");
     if (!next) { setFile(null); return; }
-    if (!allowed.includes(next.type)) { setError("اختار فيديو MP4 أو WebM أو MOV."); return; }
+    if (!allowed.includes(next.type)) { setError("اختار فيديو MP4 أو WebM."); return; }
     if (next.size > MAX_SIZE) { setError("الحد الأقصى لحجم الفيديو 200 ميجابايت."); return; }
     setFile(next);
   }
@@ -71,7 +71,7 @@ export default function CreateVideoPage() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,310px),1fr))", gap: 20 }}>
         <section style={{ minHeight: 440, background: "#111", border: "1px solid #292929", borderRadius: 20, padding: 16, display: "grid", placeItems: "center" }}>
           {preview ? <video src={preview} controls playsInline style={{ width: "100%", maxHeight: 620, borderRadius: 14, background: "#000" }}/> :
-            <label style={{ width: "100%", minHeight: 390, border: "1px dashed #555", borderRadius: 16, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, color: "#bbb", cursor: "pointer" }}><Upload size={34}/><strong>اختار فيديو</strong><span style={{ fontSize: 13, color: "#777" }}>MP4 أو WebM أو MOV — حتى 200 ميجابايت</span><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e => choose(e.target.files?.[0] || null)} hidden/></label>}
+            <label style={{ width: "100%", minHeight: 390, border: "1px dashed #555", borderRadius: 16, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, color: "#bbb", cursor: "pointer" }}><Upload size={34}/><strong>اختار فيديو</strong><span style={{ fontSize: 13, color: "#777" }}>MP4 أو WebM أو MOV — حتى 50 ميجابايت</span><input type="file" accept="video/mp4,video/webm" onChange={e => choose(e.target.files?.[0] || null)} hidden/></label>}
         </section>
         <section style={{ background: "#111", border: "1px solid #292929", borderRadius: 20, padding: 20, alignSelf: "start" }}>
           <label style={{ display: "block", marginBottom: 9, fontWeight: 700 }}>وصف الفيديو</label>
