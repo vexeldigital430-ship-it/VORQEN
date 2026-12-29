@@ -19,20 +19,22 @@ export default function SearchPage() {
   const [error,setError] = useState("");
   const [tags,setTags] = useState<string[]>([]);
 
-  async function runSearch(e?:FormEvent) {
+  async function runSearch(e?:FormEvent, override?:string) {
     e?.preventDefault();
-    const q=term.trim().replace(/^[@#]/,"");
+    const q=(override ?? term).trim().replace(/^[@#]/,"");
     if(!q || loading) return;
     setLoading(true); setError(""); setSearched(true);
-    const [p,u] = await Promise.all([
+    const [p, byName, byUsername] = await Promise.all([
       db.from("posts").select("id,body,created_at,author_id,post_type,media,profiles!posts_author_id_fkey(display_name,username,avatar_url)")
         .eq("visibility","public").ilike("body","%"+q+"%").order("created_at",{ascending:false}).limit(40),
-      db.from("profiles").select("id,display_name,username,avatar_url,bio,is_verified")
-        .or("display_name.ilike.%"+q+"%,username.ilike.%"+q+"%").order("created_at",{ascending:false}).limit(30)
+      db.from("profiles").select("id,display_name,username,avatar_url,bio,is_verified").ilike("display_name","%"+q+"%").order("created_at",{ascending:false}).limit(30),
+      db.from("profiles").select("id,display_name,username,avatar_url,bio,is_verified").ilike("username","%"+q+"%").order("created_at",{ascending:false}).limit(30)
     ]);
-    if(p.error || u.error) setError((p.error || u.error)?.message || "تعذر تنفيذ البحث.");
+    if(p.error || byName.error || byUsername.error) setError((p.error || byName.error || byUsername.error)?.message || "تعذر تنفيذ البحث.");
     setPosts((p.data || []) as Post[]);
-    setPeople((u.data || []) as Person[]);
+    const uniquePeople = new Map<string, Person>();
+    for (const person of [...(byName.data || []), ...(byUsername.data || [])] as Person[]) uniquePeople.set(person.id, person);
+    setPeople([...uniquePeople.values()].slice(0,30));
     const found = new Set<string>();
     for(const row of (p.data || []) as Post[]) for(const match of (row.body || "").matchAll(/#[\p{L}\p{N}_]+/gu)) found.add(match[0]);
     setTags([...found].filter(x=>x.toLowerCase().includes("#"+q.toLowerCase()) || x.toLowerCase().includes(q.toLowerCase())).slice(0,20));
@@ -81,7 +83,7 @@ export default function SearchPage() {
         </section>}
         {showTags && <section style={{marginTop:20}}>
           <h2 style={{fontSize:18}}><Hash size={18} style={{verticalAlign:"middle"}}/> هاشتاجات ({tags.length})</h2>
-          {tags.map(tag=><button key={tag} className="btn secondary" style={{margin:"4px"}} onClick={()=>{setTerm(tag);setTab("all");void runSearch()}}>{tag}</button>)}
+          {tags.map(tag=><button key={tag} className="btn secondary" style={{margin:"4px"}} onClick={()=>{setTerm(tag);setTab("all");void runSearch(undefined,tag)}}>{tag}</button>)}
           {!tags.length&&<p className="muted">لم نعثر على هاشتاج مطابق داخل المنشورات الحالية.</p>}
         </section>}
       </>}
