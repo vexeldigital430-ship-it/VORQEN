@@ -26,6 +26,7 @@ const links = [
   ["الرئيسية", Home, "/"],
   ["استكشف", Compass, "#discover"],
   ["الفيديوهات", Video, "#videos"],
+  ["القصص", Plus, "/stories"],
   ["الخدمات", Briefcase, "/services"],
   ["الفرص", Grid3X3, "/jobs"],
   ["المشاريع", Rocket, "/projects"],
@@ -240,11 +241,7 @@ export default function HomePage() {
       </aside>
 
       <main className="feed">
-        <section className="card">
-          <div className="stories">{["أضف قصتك", "التقنية", "التصميم", "التعليم", "الأعمال", "المجتمع"].map((s, i) =>
-            <div className="story" key={s}><div className="story-ring"><div>{i === 0 ? <Plus size={20} /> : ["ت", "ص", "ع", "أ", "م"][i - 1]}</div></div>{s}</div>
-          )}</div>
-        </section>
+        <section className="card"><Link href="/stories" className="stories" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none", color: "inherit" }}><div><strong>قصص المجتمع</strong><div className="muted" style={{ marginTop: 5 }}>شارك صورة أو فيديو يختفي بعد 24 ساعة</div></div><span className="btn secondary"><Plus size={16} /> أضف قصة</span></Link></section>
 
         <section className="card">
           <div className="composer">
