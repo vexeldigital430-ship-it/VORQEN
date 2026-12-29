@@ -105,7 +105,7 @@ export default function Admin() {
   if (!allowed) return <div className="auth-wrap"><div className="auth-card">
     <h2>منطقة إدارة VORQEN</h2>
     <p className="muted">سجّل الدخول بحساب المالك للوصول إلى لوحة التحكم.</p>
-    <Link className="btn" href="/login">تسجيل الدخول</Link>
+    <Link className="btn" href="/login?next=/admin">تسجيل الدخول</Link>
     <p><Link href="/">العودة للمنصة</Link></p>
   </div></div>;
 
