@@ -15,7 +15,7 @@ type Post = Row & {
   body: string | null;
   created_at: string;
   author_id: string;
-  profiles?: { display_name?: string; username?: string | null; avatar_url?: string | null } | null;
+  profiles?: { display_name?: string; username?: string | null; avatar_url?: string | null; is_verified?: boolean } | null;
   reactions?: { count: number }[];
   comments?: { count: number }[];
 };
