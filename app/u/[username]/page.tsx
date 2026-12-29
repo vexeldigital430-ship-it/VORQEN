@@ -13,6 +13,7 @@ export default function PublicProfilePage() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
+  const [reposts, setReposts] = useState<any[]>([]);
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -28,7 +29,7 @@ export default function PublicProfilePage() {
       const { data: auth } = await db.auth.getUser();
       setUser(auth.user);
       const { data: p, error: profileError } = await db.from("profiles")
-        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at,avatar_url,cover_url,is_private")
+        .select("id,display_name,username,bio,city,field,website,account_type,is_verified,created_at,avatar_url,cover_url,is_private,pronouns,category,contact_email,contact_phone,social_links")
         .eq("username", username).maybeSingle();
       if (profileError || !p) {
         setError(profileError?.message || "هذا الملف الشخصي غير موجود.");
@@ -53,6 +54,8 @@ export default function PublicProfilePage() {
           : Promise.resolve({ data: null, error: null }),
       ]);
       setPosts(postRows.data || []);
+      const { data: repostRows } = await db.from("reposts").select("id,caption,created_at,posts!reposts_post_id_fkey(id,body,created_at,author_id)").eq("user_id",p.id).order("created_at",{ascending:false}).limit(50);
+      setReposts(repostRows || []);
       setFollowers(followerRows.count || 0);
       setFollowing(followingRows.count || 0);
       setIsFollowing(!!followRow.data);
@@ -128,13 +131,18 @@ export default function PublicProfilePage() {
       </div>
       {user?.id !== profile.id && <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:14}}><button className="btn secondary" disabled={busy} onClick={()=>void toggleMute()}><VolumeX size={15}/> {isMuted?"إلغاء الكتم":"كتم الحساب"}</button><button className="btn secondary" disabled={busy} onClick={()=>void toggleBlock()}><Ban size={15}/> {isBlocked?"إلغاء الحظر":"حظر الحساب"}</button></div>}
       {profile.bio && <p style={{ lineHeight: 1.9, marginTop: 18 }}>{profile.bio}</p>}
+      {profile.pronouns && <p className="muted" style={{margin:"8px 0"}}>{profile.pronouns}</p>}
+      {profile.category && <p className="muted" style={{margin:"8px 0"}}>التصنيف: {profile.category}</p>}
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 12 }}>
         {profile.city && <span className="muted"><MapPin size={14} style={{ verticalAlign: "middle" }} /> {profile.city}</span>}
         {profile.field && <span className="muted"><Briefcase size={14} style={{ verticalAlign: "middle" }} /> {profile.field}</span>}
         {profile.website && <a className="muted" href={profile.website} target="_blank" rel="noreferrer"><Globe size={14} style={{ verticalAlign: "middle" }} /> الموقع الإلكتروني</a>}
+        {profile.contact_email && <a className="muted" href={"mailto:"+profile.contact_email}>البريد للتواصل</a>}
+        {profile.contact_phone && <a className="muted" href={"tel:"+profile.contact_phone}>اتصال</a>}
+        {Object.entries(profile.social_links || {}).filter(([,v])=>typeof v==="string"&&v.trim()).map(([k,v])=><a className="muted" key={k} href={v as string} target="_blank" rel="noreferrer">{k}</a>)}
       </div>
       <div style={{ display: "flex", gap: 22, borderTop: "1px solid #292929", marginTop: 18, paddingTop: 14 }}>
-        <strong>{followers} <span className="muted">متابع</span></strong><strong>{following} <span className="muted">يتابع</span></strong><strong>{posts.length} <span className="muted">منشور</span></strong>
+        <strong>{followers} <span className="muted">متابع</span></strong><strong>{following} <span className="muted">يتابع</span></strong><strong>{posts.length} <span className="muted">منشور</span></strong><strong>{reposts.length} <span className="muted">إعادة نشر</span></strong>
       </div>
     </section>
     {error && <p role="alert" style={{ color: "#ffb5b5" }}>{error}</p>}
@@ -143,5 +151,11 @@ export default function PublicProfilePage() {
       <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.9 }}>{post.body || "منشور وسائط"}</p>
       <span className="muted">{new Date(post.created_at).toLocaleString("ar-EG")}</span>
     </article>) : <div className="card">لا توجد منشورات عامة حتى الآن.</div>}
+    <h2>إعادات النشر</h2>
+    {reposts.length ? reposts.map((item:any)=><article className="card" key={item.id} style={{marginBottom:12}}>
+      <div className="muted" style={{marginBottom:8}}>أعاد نشر هذا المحتوى · {new Date(item.created_at).toLocaleString("ar-EG")}</div>
+      {item.caption && <p>{item.caption}</p>}
+      <p style={{whiteSpace:"pre-wrap",lineHeight:1.9}}>{item.posts?.body || "محتوى وسائط"}</p>
+    </article>) : <div className="card">لم يُعد نشر أي محتوى بعد.</div>}
   </div>;
 }
