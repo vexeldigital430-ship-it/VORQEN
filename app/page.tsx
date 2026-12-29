@@ -83,7 +83,7 @@ export default function HomePage() {
     }
     const { data, error: feedError } = await db
       .from("posts")
-      .select("id,body,media,post_type,created_at,author_id,profiles(display_name,username,avatar_url,is_verified),reactions(count),comments(count)")
+      .select("id,body,media,post_type,created_at,author_id,profiles!posts_author_id_fkey(display_name,username,avatar_url,is_verified),reactions(count),comments(count)")
       .order("created_at", { ascending: false })
       .limit(40);
     if (feedError) setError("تعذر تحميل المنشورات: " + feedError.message);
@@ -176,7 +176,7 @@ export default function HomePage() {
     setOpenComments(postId);
     if (comments[postId]) return;
     const { data, error: commentsError } = await db.from("comments")
-      .select("id,body,created_at,author_id,profiles(display_name,username)")
+      .select("id,body,created_at,author_id,profiles!comments_author_id_fkey(display_name,username)")
       .eq("post_id", postId).order("created_at", { ascending: true }).limit(100);
     if (commentsError) setError("تعذر تحميل التعليقات: " + commentsError.message);
     setComments((old) => ({ ...old, [postId]: (data || []) as Comment[] }));
