@@ -31,7 +31,7 @@ const links = [
   ["التعليم", GraduationCap, "#learn"],
   ["المجتمعات", Users, "#communities"],
   ["المساعدات", HandHeart, "#help"],
-  ["الرسائل", MessageCircle, "#messages"],
+  ["الرسائل", MessageCircle, "/messages"],
   ["الإشعارات", Bell, "/notifications"],
   ["المحفوظات", Bookmark, "/saved"],
 ] as const;
