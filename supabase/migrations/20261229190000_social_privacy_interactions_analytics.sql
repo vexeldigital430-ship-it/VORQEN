@@ -266,7 +266,7 @@ create or replace function private.notify_story_reply()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.notifications(user_id,actor_id,kind,title,body,target_url)
-  select s.user_id,new.sender_id,'story_reply','رد جديد على قصتك',left(new.body,160),'/stories'
+  select s.user_id,new.sender_id,'story_reply','رد جديد على قصتك',left(new.body,160),'/stories/replies'
   from public.stories s where s.id=new.story_id and s.user_id<>new.sender_id;
   return new;
 end;
