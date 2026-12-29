@@ -126,7 +126,10 @@ export default function StoriesPage() {
                 {story.media_type === "video" ? <video src={story.media_url} controls playsInline style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <img src={story.media_url} alt={story.caption || "قصة"} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
               </div>
               <div style={{ padding: 12 }}>
-                <strong>{story.profiles?.display_name || "عضو فوركين"}</strong>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  {story.profiles?.avatar_url ? <img src={story.profiles.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover" }} /> : <span className="avatar" style={{ width: 28, height: 28 }}>{story.profiles?.display_name?.[0] || "V"}</span>}
+                  <strong>{story.profiles?.display_name || "عضو فوركين"}</strong>
+                </div>
                 {story.profiles?.username && <span style={{ color: "#888", marginRight: 6 }}>@{story.profiles.username}</span>}
                 {story.caption && <p style={{ color: "#ddd", margin: "8px 0" }}>{story.caption}</p>}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#888", fontSize: 12 }}>
