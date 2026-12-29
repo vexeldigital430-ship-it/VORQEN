@@ -97,7 +97,21 @@ export default function Admin() {
     setBusy("");
   }
 
-  async function updateService(id: string, status: string) {\n    setBusy(id); setError("");\n    const { error } = await createClient().from("services").update({ status }).eq("id", id);\n    if (error) setError(error.message); else await load();\n    setBusy("");\n  }\n\n  async function updateProject(id: string, status: string) {\n    setBusy(id); setError("");\n    const { error } = await createClient().from("projects").update({ status }).eq("id", id);\n    if (error) setError(error.message); else await load();\n    setBusy("");\n  }\n\n  async function deletePost(id: string) {
+  async function updateService(id: string, status: string) {
+    setBusy(id); setError("");
+    const { error } = await createClient().from("services").update({ status }).eq("id", id);
+    if (error) setError(error.message); else await load();
+    setBusy("");
+  }
+
+  async function updateProject(id: string, status: string) {
+    setBusy(id); setError("");
+    const { error } = await createClient().from("projects").update({ status }).eq("id", id);
+    if (error) setError(error.message); else await load();
+    setBusy("");
+  }
+
+  async function deletePost(id: string) {
     if (!window.confirm("هل تريد حذف المنشور نهائيًا؟")) return;
     setBusy(id); setError("");
     const { error } = await createClient().from("posts").delete().eq("id", id);
