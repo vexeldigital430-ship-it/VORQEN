@@ -309,7 +309,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function private.notify_new_message()
 returns trigger language plpgsql security definer set search_path = '' as $
@@ -318,7 +318,7 @@ begin
   values(new.recipient_id,new.sender_id,'new_message','رسالة جديدة',left(new.body,160),'/messages');
   return new;
 end;
-$;
+$$;
 
 create or replace function private.notify_post_comment()
 returns trigger language plpgsql security definer set search_path = '' as $$
