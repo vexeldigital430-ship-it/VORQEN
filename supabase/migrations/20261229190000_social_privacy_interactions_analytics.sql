@@ -68,10 +68,7 @@ drop policy if exists "profiles visible by privacy and blocks" on public.profile
 create policy "profiles visible by privacy and blocks" on public.profiles
 for select to anon, authenticated
 using (
-  (id = (select auth.uid()) or not is_private or exists (
-    select 1 from public.follows f where f.follower_id = (select auth.uid()) and f.following_id = profiles.id
-  ))
-  and not exists (
+  not exists (
     select 1 from public.user_blocks b
     where (b.blocker_id = (select auth.uid()) and b.blocked_id = profiles.id)
        or (b.blocker_id = profiles.id and b.blocked_id = (select auth.uid()))
